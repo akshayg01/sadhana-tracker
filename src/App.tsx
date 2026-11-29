@@ -9,11 +9,12 @@ import Progress from "./components/Progress";
 import CoordinatorDashboard from "./components/CoordinatorDashboard";
 import AdminPanel from "./components/AdminPanel";
 import ProfilePage from "./components/ProfilePage";
+import CoverBanner from "./components/CoverBanner";
 
 export default function App() {
   const { session, loading } = useSession();
   const userId = session?.user.id;
-  const { profile } = useProfile(userId);
+  const { profile, reload: reloadProfile } = useProfile(userId);
   const [segments, navigate] = useHashSegments();
 
   const isAdmin = profile?.role === "admin";
@@ -68,11 +69,14 @@ export default function App() {
       </header>
 
       <main>
-        {page === "record" && <RecordSadhana userId={userId} />}
+        {page === "record" && <CoverBanner />}
+        {page === "record" && (
+          <RecordSadhana userId={userId} name={name} reportTo={profile?.report_whatsapp ?? null} />
+        )}
         {page === "progress" && <Progress userId={userId} />}
         {page === "coordinator" && isCoordinator && <CoordinatorDashboard userId={userId} isAdmin={!!isAdmin} />}
         {page === "admin" && isAdmin && <AdminPanel userId={userId} />}
-        {page === "profile" && <ProfilePage profile={profile} email={session.user.email ?? null} />}
+        {page === "profile" && <ProfilePage profile={profile} email={session.user.email ?? null} onSaved={reloadProfile} />}
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 backdrop-blur">

@@ -1,0 +1,52 @@
+import type { DayDraft } from "./records";
+
+/** Normalise a phone number for wa.me: digits only, with country code.
+ *  A bare 10-digit number is treated as Indian (+91). Returns "" if unusable. */
+export function normalizeWhatsapp(raw: string | null | undefined): string {
+  if (!raw) return "";
+  let digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+  if (digits.length === 10) digits = "91" + digits;
+  return digits.length >= 11 && digits.length <= 15 ? digits : "";
+}
+
+/** "Sun, 29 Nov 2026" from a local YYYY-MM-DD key. */
+function longDate(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/** Plain-text sadhana report, formatted for WhatsApp (*bold*). */
+export function buildSadhanaMessage(name: string, date: string, draft: DayDraft): string {
+  const reading = draft.reading.filter((r) => r.book_title.trim() && r.minutes > 0);
+  const hearing = draft.hearing.filter((h) => h.lecture_title.trim() && h.minutes > 0);
+  const readMin = reading.reduce((s, r) => s + r.minutes, 0);
+  const hearMin = hearing.reduce((s, h) => s + h.minutes, 0);
+
+  const lines = [
+    "Hare Krishna 🙏",
+    `*Sadhana report — ${name}*`,
+    `📅 ${longDate(date)}`,
+    "",
+    `🪷 Japa: *${draft.rounds} rounds*`,
+    `📖 Reading: *${readMin} min*`,
+    ...reading.map((r) => `   • ${r.book_title.trim()} — ${r.minutes} min`),
+    `🎧 Hearing: *${hearMin} min*`,
+    ...hearing.map((h) => `   • ${h.lecture_title.trim()} — ${h.minutes} min`),
+  ];
+  const reflection = draft.reflection.trim();
+  if (reflection) lines.push("", `💭 ${reflection}`);
+  return lines.join("\n");
+}
+
+/** wa.me link. Without a number WhatsApp opens its contact picker. */
+export function whatsappUrl(phone: string, text: string): string {
+  const n = normalizeWhatsapp(phone);
+  return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+}

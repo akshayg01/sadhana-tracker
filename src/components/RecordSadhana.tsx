@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BookOpen, Check, ChevronLeft, ChevronRight, Headphones, Minus, Plus, Trash2 } from "lucide-react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, Copy, Headphones, MessageCircle, Minus, Plus, Trash2 } from "lucide-react";
 import { addDays, dayLabel, localDateKey } from "../lib/date";
 import {
   type DayDraft,
@@ -10,13 +10,25 @@ import {
   readingMinutes,
   saveDay,
 } from "../lib/records";
+import { buildSadhanaMessage, whatsappUrl } from "../lib/share";
 
-export default function RecordSadhana({ userId }: { userId: string }) {
+export default function RecordSadhana({
+  userId,
+  name,
+  reportTo,
+}: {
+  userId: string;
+  name: string;
+  reportTo: string | null;
+}) {
   const [date, setDate] = useState(localDateKey());
   const [draft, setDraft] = useState<DayDraft>(emptyDraft());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  // Snapshot of what's in the DB for this day; null = no record yet.
+  const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -24,7 +36,9 @@ export default function RecordSadhana({ userId }: { userId: string }) {
     setSavedAt(null);
     loadDay(userId, date).then((day) => {
       if (active) {
-        setDraft(draftFromDay(day));
+        const d = draftFromDay(day);
+        setDraft(d);
+        setSavedSnapshot(day.record ? JSON.stringify(d) : null);
         setLoading(false);
       }
     });
@@ -40,12 +54,32 @@ export default function RecordSadhana({ userId }: { userId: string }) {
     try {
       await saveDay(userId, date, draft);
       setSavedAt(Date.now());
+      setSavedSnapshot(JSON.stringify(draft));
     } catch (e) {
       alert("Could not save. Please check your connection and try again.");
       console.error(e);
     } finally {
       setSaving(false);
     }
+  }
+
+  // Share only what's actually saved, so the WhatsApp report matches the app.
+  const canShare = savedSnapshot !== null && savedSnapshot === JSON.stringify(draft);
+  const message = buildSadhanaMessage(name, date, draft);
+
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(message);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = message;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }
 
   function setRounds(n: number) {
@@ -147,15 +181,30 @@ export default function RecordSadhana({ userId }: { userId: string }) {
       {!loading && (
         <div className="fixed inset-x-0 bottom-[3.75rem] z-10 border-t border-stone-200 bg-white/90 p-3 backdrop-blur">
           <div className="mx-auto max-w-md">
-            <button className="btn-primary w-full text-lg" onClick={save} disabled={saving}>
-              {saving ? "Saving…" : savedAt ? (
-                <>
-                  <Check size={20} /> Saved
-                </>
-              ) : (
-                "Save sadhana"
-              )}
-            </button>
+            {canShare ? (
+              <div className="flex gap-2">
+                <a
+                  className="btn flex-1 bg-[#25D366] text-lg text-white hover:bg-[#1ebe5b]"
+                  href={whatsappUrl(reportTo ?? "", message)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MessageCircle size={20} /> {savedAt ? "Saved · Send" : "Send on WhatsApp"}
+                </a>
+                <button className="btn-ghost !px-4" onClick={copyMessage} aria-label="Copy report">
+                  {copied ? <Check size={20} /> : <Copy size={20} />}
+                </button>
+              </div>
+            ) : (
+              <button className="btn-primary w-full text-lg" onClick={save} disabled={saving}>
+                {saving ? "Saving…" : "Save sadhana"}
+              </button>
+            )}
+            {canShare && !reportTo && (
+              <a href="#/profile" className="mt-1 block text-center text-xs text-stone-400 underline">
+                Add your reporting person's number in Profile to send directly
+              </a>
+            )}
           </div>
         </div>
       )}

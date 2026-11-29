@@ -6,6 +6,7 @@ export interface Profile {
   full_name: string | null;
   email: string | null;
   phone: string | null;
+  report_whatsapp: string | null;
   address: string | null;
   group_name: string | null;
   group_id: string | null;

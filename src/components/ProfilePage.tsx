@@ -1,15 +1,41 @@
 import { useState } from "react";
-import { AlertTriangle, Trash2, User } from "lucide-react";
+import { AlertTriangle, Check, MessageCircle, Trash2, User } from "lucide-react";
 import type { Profile } from "../lib/types";
 import { deleteMyAccount } from "../lib/account";
+import { normalizeWhatsapp } from "../lib/share";
+import { supabase } from "../lib/supabase";
 
 export default function ProfilePage({
   profile,
   email,
+  onSaved,
 }: {
   profile: Profile | null;
   email: string | null;
+  onSaved: () => void;
 }) {
+  const [reportTo, setReportTo] = useState(profile?.report_whatsapp ?? "");
+  const [savingNum, setSavingNum] = useState(false);
+  const [numSaved, setNumSaved] = useState(false);
+  const numInvalid = reportTo.trim() !== "" && !normalizeWhatsapp(reportTo);
+
+  async function saveNumber() {
+    if (!profile || numInvalid) return;
+    setSavingNum(true);
+    const value = reportTo.trim() ? normalizeWhatsapp(reportTo) : null;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ report_whatsapp: value })
+      .eq("user_id", profile.user_id);
+    setSavingNum(false);
+    if (error) {
+      alert("Could not save the number. Please try again.");
+      return;
+    }
+    setNumSaved(true);
+    setTimeout(() => setNumSaved(false), 2000);
+    onSaved();
+  }
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -49,6 +75,33 @@ export default function ProfilePage({
           {profile?.group_name && <Row label="Group" value={profile.group_name} />}
           {profile?.devotee_id && <Row label="Devotee ID" value={profile.devotee_id} />}
         </dl>
+      </div>
+
+      {/* WhatsApp reporting */}
+      <div className="card">
+        <div className="mb-1 flex items-center gap-2 font-semibold text-stone-800">
+          <MessageCircle size={18} className="text-[#25D366]" /> Daily report on WhatsApp
+        </div>
+        <p className="mb-3 text-sm text-stone-500">
+          The WhatsApp number of the devotee you report your sadhana to. After saving a day,
+          one tap sends the report straight to them.
+        </p>
+        <div className="flex gap-2">
+          <input
+            className="field flex-1"
+            type="tel"
+            inputMode="tel"
+            placeholder="e.g. 98765 43210"
+            value={reportTo}
+            onChange={(e) => setReportTo(e.target.value)}
+          />
+          <button className="btn-primary" onClick={saveNumber} disabled={savingNum || numInvalid}>
+            {numSaved ? <Check size={18} /> : savingNum ? "…" : "Save"}
+          </button>
+        </div>
+        {numInvalid && (
+          <p className="mt-1 text-xs text-red-600">Enter a 10-digit mobile number, or include the country code.</p>
+        )}
       </div>
 
       {/* Danger zone */}

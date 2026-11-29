@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, Plus, Shield } from "lucide-react";
+import { ChevronDown, ImagePlus, Plus, Shield, Trash2 } from "lucide-react";
+import { getCoverUrl, setCoverUrl, uploadCover } from "../lib/branding";
 import { localDateKey } from "../lib/date";
 import { supabase } from "../lib/supabase";
 import { resolveTarget } from "../lib/stats";
@@ -16,7 +17,7 @@ interface AuditEntry {
   created_at: string;
 }
 
-type Tab = "users" | "groups" | "targets" | "audit";
+type Tab = "users" | "groups" | "targets" | "cover" | "audit";
 
 export default function AdminPanel({ userId }: { userId: string }) {
   const [tab, setTab] = useState<Tab>("users");
@@ -61,7 +62,7 @@ export default function AdminPanel({ userId }: { userId: string }) {
       </h2>
 
       <div className="flex gap-2 overflow-x-auto">
-        {(["users", "groups", "targets", "audit"] as Tab[]).map((t) => (
+        {(["users", "groups", "targets", "cover", "audit"] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -79,6 +80,7 @@ export default function AdminPanel({ userId }: { userId: string }) {
       )}
       {tab === "groups" && <GroupsTab groups={groups} logAudit={logAudit} reload={load} />}
       {tab === "targets" && <TargetsTab targets={targets} logAudit={logAudit} reload={load} />}
+      {tab === "cover" && <CoverTab logAudit={logAudit} />}
       {tab === "audit" && <AuditTab audit={audit} />}
     </div>
   );
@@ -333,6 +335,74 @@ function Num({ label, value, onChange }: { label: string; value: number; onChang
         value={value}
         onChange={(e) => onChange(parseInt(e.target.value) || 0)}
       />
+    </div>
+  );
+}
+
+// ── Cover photo ────────────────────────────────────────────────────────────
+function CoverTab({
+  logAudit,
+}: {
+  logAudit: (action: string, target: string | null, detail: Record<string, unknown>) => Promise<void>;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    getCoverUrl().then(setUrl);
+  }, []);
+
+  async function onFile(file: File | undefined) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) return alert("Please choose an image under 5 MB.");
+    setBusy(true);
+    try {
+      const u = await uploadCover(file);
+      setUrl(u);
+      await logAudit("set_cover_photo", null, { url: u });
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    setBusy(true);
+    try {
+      await setCoverUrl(null);
+      setUrl(null);
+      await logAudit("remove_cover_photo", null, {});
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="card text-sm text-stone-500">
+        The congregation group photo shown across the top of everyone's Record screen. A wide
+        landscape photo works best (about 16:5, e.g. 1600×500).
+      </div>
+      {url && (
+        <img src={url} alt="Current cover" className="aspect-[16/5] w-full rounded-2xl object-cover" />
+      )}
+      <div className="flex gap-2">
+        <label className={`btn-primary flex-1 cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
+          <ImagePlus size={18} /> {busy ? "Uploading…" : url ? "Replace photo" : "Upload photo"}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => onFile(e.target.files?.[0])}
+          />
+        </label>
+        {url && (
+          <button className="btn-ghost" onClick={remove} disabled={busy} aria-label="Remove cover">
+            <Trash2 size={18} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

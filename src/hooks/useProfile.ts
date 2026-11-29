@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { Profile } from "../lib/types";
 
@@ -7,6 +7,8 @@ import type { Profile } from "../lib/types";
 export function useProfile(userId: string | undefined) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     if (!userId) {
@@ -30,7 +32,7 @@ export function useProfile(userId: string | undefined) {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, version]);
 
-  return { profile, loading };
+  return { profile, loading, reload };
 }
