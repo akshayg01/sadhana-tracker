@@ -12,7 +12,7 @@ export function normalizeWhatsapp(raw: string | null | undefined): string {
 }
 
 /** "Sun, 29 Nov 2026" from a local YYYY-MM-DD key. */
-function longDate(key: string): string {
+export function longDate(key: string): string {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("en-IN", {
     weekday: "short",
@@ -43,6 +43,26 @@ export function buildSadhanaMessage(name: string, date: string, draft: DayDraft)
   const reflection = draft.reflection.trim();
   if (reflection) lines.push("", `💭 ${reflection}`);
   return lines.join("\n");
+}
+
+/** Weekly sadhana summary, formatted for WhatsApp. */
+export function buildWeeklyMessage(
+  name: string,
+  weekStart: string,
+  weekEnd: string,
+  summary: { daysMet: number; rounds: number; readingMinutes: number; hearingMinutes: number },
+  targetRounds: number
+): string {
+  return [
+    "Hare Krishna 🙏",
+    `*Weekly sadhana — ${name}*`,
+    `📅 ${longDate(weekStart)} – ${longDate(weekEnd)}`,
+    "",
+    `🎯 Days target met: *${summary.daysMet}/7* (${targetRounds} rounds/day)`,
+    `🪷 Total japa: *${summary.rounds} rounds*`,
+    `📖 Reading: *${summary.readingMinutes} min*`,
+    `🎧 Hearing: *${summary.hearingMinutes} min*`,
+  ].join("\n");
 }
 
 /** wa.me link. Without a number WhatsApp opens its contact picker. */

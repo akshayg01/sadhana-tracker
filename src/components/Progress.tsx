@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Flame, Headphones, Target as TargetIcon, Trophy } from "lucide-react";
+import { BookOpen, Flame, Headphones, MessageCircle, Target as TargetIcon, Trophy } from "lucide-react";
 import { addDays, dayLabel, localDateKey } from "../lib/date";
+import { buildWeeklyMessage, whatsappUrl } from "../lib/share";
 import { fetchTargets, fetchTotals } from "../lib/progress";
 import {
   computeStreaks,
@@ -15,7 +16,15 @@ import MonthCalendar from "./MonthCalendar";
 
 const WEEKDAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 
-export default function Progress({ userId }: { userId: string }) {
+export default function Progress({
+  userId,
+  name,
+  reportTo,
+}: {
+  userId: string;
+  name: string;
+  reportTo: string | null;
+}) {
   const today = localDateKey();
   const [totals, setTotals] = useState<Map<string, DayTotals>>(new Map());
   const [targets, setTargets] = useState<Target[]>([]);
@@ -94,6 +103,18 @@ export default function Progress({ userId }: { userId: string }) {
           <Mini icon={<BookOpen size={14} />} value={`${weekSummary.readingMinutes}m`} label="reading" />
           <Mini icon={<Headphones size={14} />} value={`${weekSummary.hearingMinutes}m`} label="hearing" />
         </div>
+
+        <a
+          className="btn mt-3 w-full bg-[#25D366] text-white hover:bg-[#1ebe5b]"
+          href={whatsappUrl(
+            reportTo ?? "",
+            buildWeeklyMessage(name, week[0], week[6], weekSummary, weekTarget.japa_rounds)
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={18} /> Share this week
+        </a>
       </div>
 
       {/* Calendar history */}

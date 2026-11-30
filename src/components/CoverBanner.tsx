@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { getCoverUrl } from "../lib/branding";
 
-/** Congregation group photo across the top, YouTube-banner style.
- *  Renders nothing until an admin has set a cover. */
-export default function CoverBanner() {
-  const [url, setUrl] = useState<string | null>(null);
+/** Congregation banner across the top, YouTube style. Prefers the devotee's own
+ *  group photo; falls back to the congregation-wide cover. Renders nothing until
+ *  one is set. */
+export default function CoverBanner({ groupCoverUrl }: { groupCoverUrl?: string | null }) {
+  const [globalUrl, setGlobalUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    getCoverUrl().then(setUrl);
+    getCoverUrl().then(setGlobalUrl);
   }, []);
 
+  const url = groupCoverUrl || globalUrl;
   if (!url) return null;
   return (
     <div className="mx-auto w-full max-w-2xl">

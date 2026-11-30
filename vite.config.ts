@@ -33,7 +33,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,webmanifest,mp3}"],
         navigateFallback: "/index.html",
         // Supabase REST/auth responses are user-specific and must not be cached.
         navigateFallbackDenylist: [/^\/api/, /supabase/],

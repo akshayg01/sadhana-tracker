@@ -37,8 +37,13 @@ sync come later.
 - **Auth**: `src/hooks/useSession.ts` wraps `supabase.auth`. `src/App.tsx` shows
   `LandingPage` when signed out, else the app shell with a role-gated bottom nav.
 - **Routing**: `src/lib/hashRoute.ts` (`useHashSegments`) — hash router, no lib.
-  Pages: `record | progress | coordinator | admin`; coordinator/admin tabs only
-  appear for the matching role; unknown routes fall back to `record`.
+  Pages: `record | progress | journey | profile | coordinator | admin`;
+  coordinator/admin tabs only appear for the matching role; unknown routes fall
+  back to `record`.
+- **Branding**: `src/components/Logo.tsx` (`LogoMark` / `LogoFull`) renders the
+  Sharanagati marks from `/public/brand/`. App/PWA icons in `public/` are generated
+  from the mark. The congregation cover photo (`CoverBanner.tsx`) shows on the
+  record/progress/journey screens.
 - **Profile / roles**: `src/hooks/useProfile.ts`, `src/hooks/useRole.ts`. A DB
   trigger (`handle_new_user`) creates a `profiles` row on signup. `role` ∈
   `devotee | coordinator | admin` (no row → devotee).
@@ -50,6 +55,16 @@ sync come later.
   (`resolveTarget`, `computeStreaks`, `summarizeDays`, week helpers) — unit-tested
   in `stats.test.ts`. Data fetched via `src/lib/progress.ts` from the
   `daily_totals` view.
+- **Book journey** (`src/components/BookJourney.tsx`): a devotee marks Srila
+  Prabhupada's core canon read/reading/pending along a staged road-map. Book list
+  is a fixed canon in `src/lib/books.ts` (slugs are stable IDs); per-user status in
+  the `book_progress` table via `src/lib/journey.ts`. Pure helpers (`nextStatus`,
+  `statusOf`) unit-tested in `journey.test.ts`.
+- **Reminders** (`src/components/ReminderSettings.tsx`, `src/lib/reminders.ts`,
+  `src/hooks/useReminders.ts`): on-device (localStorage) reminder times + voice/chime
+  choice; best-effort in-app scheduler fires while the app runs. A true alarm with
+  Srila Prabhupada's voice needs the native phase — see `docs/NATIVE_ALARM_PLAN.md`.
+  Audio clips go in `public/audio/` (not yet committed).
 - **Coordinator** (`CoordinatorDashboard.tsx`): pick an authorized group + week,
   see each devotee's totals vs target, drill in, export CSV. Admins see all groups.
 - **Admin** (`AdminPanel.tsx`): users (role/active/group), groups, coordinator
@@ -73,9 +88,11 @@ sync come later.
 
 ## Not yet built
 
-Personal-target UI for devotees, profile-edit page, reminders, PWA service worker
-(offline/install), password resets (Google-only auth for now), account hard-delete.
-`profiles.active` is set by admin but not yet enforced at login.
+Personal-target UI for devotees, profile-edit page, offline entry & sync, password
+resets (Google-only auth for now). Reminders exist as in-app groundwork only — the
+real alarm (Srila Prabhupada's voice when closed/locked) needs the native Android
+phase (`docs/NATIVE_ALARM_PLAN.md`). `profiles.active` is set by admin but not yet
+enforced at login.
 
 ## Data model (migration `001_schema.sql`)
 
@@ -83,6 +100,8 @@ Personal-target UI for devotees, profile-edit page, reminders, PWA service worke
 - `daily_records` — unique `(user_id, record_date)`. **A missing row = no entry;
   a present row with rounds 0 = a saved zero entry.** Keep this distinction.
 - `reading_sessions` / `hearing_sessions` — FK to `daily_records`, cascade delete.
+- `book_progress` (migration `005`) — PK `(user_id, book_slug)`; a missing row =
+  "not started". Book slugs reference the fixed canon in `src/lib/books.ts`.
 - `targets` — effective-dated; `user_id NULL` = congregation-recommended, a
   personal row overrides it. **Historical reports must read the target effective
   on each date — never recalculate with a newer target.**
@@ -95,7 +114,8 @@ admin cross-user policies are deliberately deferred to a later migration.
 1. ✅ Auth + fast daily recording.
 2. Targets UI — admin recommended target done; devotee personal-target UI pending.
 3. ✅ Weekly summary, history (calendar heatmap), streaks.
-4. Reminders (push/email) + offline entry & sync. — pending
+4. Reminders — in-app settings + best-effort scheduler done; native alarm (voice)
+   and offline entry & sync pending. Book reading journey ✅ (`src/lib/books.ts`).
 5. ✅ Coordinator dashboard (congregation reports, group/week filters, CSV export).
 6. ✅ Admin (accounts, roles/groups, recommended targets, audit). Password resets
    pending (Google-only auth for now).

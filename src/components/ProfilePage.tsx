@@ -4,6 +4,7 @@ import type { Profile } from "../lib/types";
 import { deleteMyAccount } from "../lib/account";
 import { normalizeWhatsapp } from "../lib/share";
 import { supabase } from "../lib/supabase";
+import ReminderSettings from "./ReminderSettings";
 
 export default function ProfilePage({
   profile,
@@ -83,8 +84,8 @@ export default function ProfilePage({
           <MessageCircle size={18} className="text-[#25D366]" /> Daily report on WhatsApp
         </div>
         <p className="mb-3 text-sm text-stone-500">
-          The WhatsApp number of the devotee you report your sadhana to. After saving a day,
-          one tap sends the report straight to them.
+          By default your report goes to your group's coordinator. Set a number here only if you
+          report to someone else — it overrides the group number.
         </p>
         <div className="flex gap-2">
           <input
@@ -103,6 +104,9 @@ export default function ProfilePage({
           <p className="mt-1 text-xs text-red-600">Enter a 10-digit mobile number, or include the country code.</p>
         )}
       </div>
+
+      {/* Reminders */}
+      <ReminderSettings />
 
       {/* Danger zone */}
       <div className="rounded-2xl border border-red-200 bg-red-50 p-4">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSadhanaMessage, normalizeWhatsapp, whatsappUrl } from "./share";
+import { buildSadhanaMessage, buildWeeklyMessage, normalizeWhatsapp, whatsappUrl } from "./share";
 
 describe("normalizeWhatsapp", () => {
   it("adds +91 to bare 10-digit numbers", () => {
@@ -39,6 +39,24 @@ describe("buildSadhanaMessage", () => {
 
   it("omits reflection when empty", () => {
     expect(buildSadhanaMessage("A", "2026-11-29", { ...draft, reflection: " " })).not.toContain("💭");
+  });
+});
+
+describe("buildWeeklyMessage", () => {
+  const msg = buildWeeklyMessage(
+    "Akshay",
+    "2026-11-23",
+    "2026-11-29",
+    { daysMet: 5, rounds: 96, readingMinutes: 140, hearingMinutes: 210 },
+    16
+  );
+  it("includes the week range, days met, and totals", () => {
+    expect(msg).toContain("*Weekly sadhana — Akshay*");
+    expect(msg).toMatch(/23 Nov,? 2026 – .*29 Nov,? 2026/);
+    expect(msg).toContain("Days target met: *5/7* (16 rounds/day)");
+    expect(msg).toContain("Total japa: *96 rounds*");
+    expect(msg).toContain("Reading: *140 min*");
+    expect(msg).toContain("Hearing: *210 min*");
   });
 });
 

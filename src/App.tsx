@@ -1,33 +1,49 @@
-import { BarChart3, BookOpen, LogOut, Shield, User, Users } from "lucide-react";
+import { BarChart3, BookMarked, BookOpen, ClipboardList, LogOut, Shield, User, Users } from "lucide-react";
 import { useSession } from "./hooks/useSession";
 import { useProfile } from "./hooks/useProfile";
+import { useGroup } from "./hooks/useGroup";
+import { useReminders } from "./hooks/useReminders";
 import { useHashSegments } from "./lib/hashRoute";
 import { supabase } from "./lib/supabase";
 import LandingPage from "./components/LandingPage";
+import { LogoMark } from "./components/Logo";
 import RecordSadhana from "./components/RecordSadhana";
 import Progress from "./components/Progress";
 import CoordinatorDashboard from "./components/CoordinatorDashboard";
 import AdminPanel from "./components/AdminPanel";
 import ProfilePage from "./components/ProfilePage";
 import CoverBanner from "./components/CoverBanner";
+import BookJourney from "./components/BookJourney";
+import GroupPage from "./components/GroupPage";
 
 export default function App() {
   const { session, loading } = useSession();
   const userId = session?.user.id;
   const { profile, reload: reloadProfile } = useProfile(userId);
+  const { group, reload: reloadGroup } = useGroup(profile?.group_id);
   const [segments, navigate] = useHashSegments();
+  useReminders(!!userId);
 
   const isAdmin = profile?.role === "admin";
   const isCoordinator = profile?.role === "coordinator" || isAdmin;
+  // Devotees report to their own number if set, otherwise their group's number.
+  const reportTo = profile?.report_whatsapp ?? group?.report_whatsapp ?? null;
 
   if (loading) {
-    return <div className="flex min-h-[100dvh] items-center justify-center text-stone-400">Loading…</div>;
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 text-stone-400">
+        <LogoMark className="h-14 w-14 animate-pulse" />
+        <span className="text-sm">Loading…</span>
+      </div>
+    );
   }
   if (!session || !userId) return <LandingPage />;
 
   const allowed = new Set([
     "record",
     "progress",
+    "journey",
+    "group",
     "profile",
     ...(isCoordinator ? ["coordinator"] : []),
     ...(isAdmin ? ["admin"] : []),
@@ -39,7 +55,8 @@ export default function App() {
   const navItems = [
     { id: "record", label: "Record", icon: BookOpen },
     { id: "progress", label: "Progress", icon: BarChart3 },
-    ...(isCoordinator ? [{ id: "coordinator", label: "Group", icon: Users }] : []),
+    { id: "journey", label: "Books", icon: BookMarked },
+    ...(isCoordinator ? [{ id: "coordinator", label: "Reports", icon: ClipboardList }] : []),
     ...(isAdmin ? [{ id: "admin", label: "Admin", icon: Shield }] : []),
   ];
 
@@ -47,13 +64,23 @@ export default function App() {
     <div className="min-h-[100dvh]">
       <header className="sticky top-0 z-10 border-b border-stone-200 bg-saffron-50/90 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-stone-900">
-              Hare Krishna, {name.split(" ")[0]} 🙏
+          <div className="flex min-w-0 items-center gap-2.5">
+            <LogoMark className="h-9 w-9 shrink-0" />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-stone-900">
+                Hare Krishna, {name.split(" ")[0]} 🙏
+              </div>
+              <div className="text-xs text-stone-400">Sharanagati · Sadhana Tracker</div>
             </div>
-            <div className="text-xs text-stone-400">Sadhana Tracker</div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              className="btn-ghost !px-3 !py-2"
+              onClick={() => navigate(["group"])}
+              aria-label="My group"
+            >
+              <Users size={18} />
+            </button>
             <button
               className="btn-ghost !px-3 !py-2"
               onClick={() => navigate(["profile"])}
@@ -69,11 +96,15 @@ export default function App() {
       </header>
 
       <main>
-        {page === "record" && <CoverBanner />}
-        {page === "record" && (
-          <RecordSadhana userId={userId} name={name} reportTo={profile?.report_whatsapp ?? null} />
+        {(page === "record" || page === "progress" || page === "journey") && (
+          <CoverBanner groupCoverUrl={group?.cover_url ?? null} />
         )}
-        {page === "progress" && <Progress userId={userId} />}
+        {page === "record" && <RecordSadhana userId={userId} name={name} reportTo={reportTo} />}
+        {page === "progress" && <Progress userId={userId} name={name} reportTo={reportTo} />}
+        {page === "journey" && <BookJourney userId={userId} />}
+        {page === "group" && (
+          <GroupPage groupId={profile?.group_id ?? null} canEdit={isCoordinator} onChanged={reloadGroup} />
+        )}
         {page === "coordinator" && isCoordinator && <CoordinatorDashboard userId={userId} isAdmin={!!isAdmin} />}
         {page === "admin" && isAdmin && <AdminPanel userId={userId} />}
         {page === "profile" && <ProfilePage profile={profile} email={session.user.email ?? null} onSaved={reloadProfile} />}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
+import { LogoFull, LogoMark } from "./Logo";
 
 export default function LandingPage() {
   const [loading, setLoading] = useState(false);
@@ -33,9 +34,9 @@ export default function LandingPage() {
       {/* ── Navbar ───────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 border-b border-stone-100 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <span className="flex items-center gap-2 text-xl font-bold tracking-tight">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-base">🪷</span>
-            Sadhana<span className="text-orange-600">Tracker</span>
+          <span className="flex items-center gap-2.5 text-xl font-bold tracking-tight">
+            <LogoFull className="h-8 w-auto" />
+            <span className="hidden text-base font-semibold text-stone-400 sm:inline">· Sadhana Tracker</span>
           </span>
           <div className="flex items-center gap-3">
             <button
@@ -278,10 +279,11 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-start justify-between gap-8 sm:flex-row sm:items-center">
             <div>
-              <p className="text-xl font-bold text-white">
-                Sadhana<span className="text-orange-400">Tracker</span>
+              <p className="flex items-center gap-2 text-xl font-bold text-white">
+                <LogoMark className="h-8 w-8" />
+                Sharanagati
               </p>
-              <p className="mt-1 text-sm text-stone-500">Consistency in practice, one day at a time.</p>
+              <p className="mt-1 text-sm text-stone-500">Sadhana Tracker — consistency in practice, one day at a time.</p>
             </div>
             <nav className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
               <button onClick={signIn} className="transition-colors hover:text-white">Sign in</button>

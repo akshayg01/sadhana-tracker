@@ -1,0 +1,65 @@
+import { useEffect } from "react";
+import { enabledReminders, loadSettings, playSound } from "../lib/reminders";
+
+/** Best-effort, in-app reminder scheduler. While the app is running (foreground
+ *  or kept alive by the OS), fires a notification + plays the chosen sound at each
+ *  enabled time. This is NOT a reliable alarm when the app is fully closed — that
+ *  needs the native phase (docs/NATIVE_ALARM_PLAN.md). Re-reads settings whenever
+ *  `reminders-changed` is dispatched (see saveSettings). */
+export function useReminders(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+
+    async function notify(title: string) {
+      playSound(loadSettings().sound);
+      try {
+        if ("serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          await reg.showNotification(title, {
+            body: "Open Sadhana Tracker to record your day. Hare Krishna 🙏",
+            icon: "/icon-192.png",
+            badge: "/favicon-32.png",
+            tag: "sadhana-reminder",
+          });
+          return;
+        }
+      } catch {
+        /* fall through to Notification constructor */
+      }
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { icon: "/icon-192.png" });
+      }
+    }
+
+    function msUntil(time: string): number {
+      const [h, m] = time.split(":").map(Number);
+      const now = new Date();
+      const t = new Date(now);
+      t.setHours(h, m, 0, 0);
+      if (t.getTime() <= now.getTime()) t.setDate(t.getDate() + 1);
+      return t.getTime() - now.getTime();
+    }
+
+    function schedule() {
+      timers.forEach(clearTimeout);
+      timers = [];
+      for (const r of enabledReminders(loadSettings())) {
+        const fire = () => {
+          void notify(r.label);
+          // Re-arm for the next day.
+          timers.push(setTimeout(fire, 24 * 60 * 60 * 1000));
+        };
+        timers.push(setTimeout(fire, msUntil(r.time)));
+      }
+    }
+
+    schedule();
+    window.addEventListener("reminders-changed", schedule);
+    return () => {
+      timers.forEach(clearTimeout);
+      window.removeEventListener("reminders-changed", schedule);
+    };
+  }, [active]);
+}
