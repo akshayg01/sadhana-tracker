@@ -88,11 +88,44 @@ export function playSound(soundId: string): HTMLAudioElement | null {
   }
 }
 
-/** All enabled reminders, in {label, time} form. */
-export function enabledReminders(s: ReminderSettings): { key: keyof ReminderSettings; label: string; time: string }[] {
-  const out: { key: keyof ReminderSettings; label: string; time: string }[] = [];
-  if (s.morning.enabled) out.push({ key: "morning", label: "Morning sadhana", time: s.morning.time });
-  if (s.eveningFirst.enabled) out.push({ key: "eveningFirst", label: "Fill your sadhana card", time: s.eveningFirst.time });
-  if (s.eveningSecond.enabled) out.push({ key: "eveningSecond", label: "Last reminder — sadhana card", time: s.eveningSecond.time });
+/** One daily reminder to deliver. Both schedulers (in-app timers on the web,
+ *  native notifications on Android) work from this list, so a new kind of
+ *  reminder — e.g. a habit to track — only has to add items here.
+ *  `id` must be a stable integer: Android uses it to replace/cancel the alarm.
+ *  1–99 are reserved for sadhana reminders; habits should start at 100. */
+export interface ReminderItem {
+  id: number;
+  title: string;
+  body: string;
+  time: string; // "HH:MM" 24h, local
+}
+
+const CARD_BODY = "Record today's japa, reading and hearing. Hare Krishna 🙏";
+
+/** All enabled reminders as deliverable items. */
+export function reminderItems(s: ReminderSettings): ReminderItem[] {
+  const out: ReminderItem[] = [];
+  if (s.morning.enabled)
+    out.push({ id: 1, title: "Morning sadhana", body: "Hare Krishna — time for your japa 🙏", time: s.morning.time });
+  if (s.eveningFirst.enabled)
+    out.push({ id: 2, title: "Fill your sadhana card", body: CARD_BODY, time: s.eveningFirst.time });
+  if (s.eveningSecond.enabled)
+    out.push({ id: 3, title: "Last reminder — sadhana card", body: CARD_BODY, time: s.eveningSecond.time });
   return out;
+}
+
+/** "HH:MM" → hour/minute, or null if malformed (e.g. a cleared time input). */
+export function parseTime(time: string): { hour: number; minute: number } | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(time);
+  if (!m) return null;
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  return hour < 24 && minute < 60 ? { hour, minute } : null;
+}
+
+/** Android resource name of a sound's clip in res/raw (no hyphens allowed there).
+ *  Must match the renaming in scripts/sync-android-audio.mjs. */
+export function rawSoundName(soundId: string): string {
+  const id = SOUNDS.some((s) => s.id === soundId) ? soundId : DEFAULT_SOUND;
+  return id.replace(/-/g, "_");
 }

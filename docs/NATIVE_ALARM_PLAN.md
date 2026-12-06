@@ -1,78 +1,64 @@
-# Native alarm phase — Srila Prabhupada's voice reminders
+# Native Android app — reminders
 
-Goal: a reminder at 9 PM and 10 PM (and an optional morning wake-up) that **rings
-on its own with Srila Prabhupada's voice even when the phone is locked and the app
-is closed** — a real alarm, not just a notification.
+The Android app is a **Capacitor** shell (`android/`, package `com.aalprep.sadhana`)
+around the same React/Vite web app. It replaces the earlier PWABuilder TWA, which
+could not fire a reminder while closed or choose the notification sound.
 
-## Why the web/PWA app can't do this
+## What works now
 
-The app today is a **TWA** (Trusted Web Activity, package `com.aalprep.sadhana`) —
-a thin Android shell that displays the website. A website has hard limits:
+- **Daily reminders through the OS.** `src/lib/nativeReminders.ts` schedules one
+  repeating local notification per enabled reminder
+  (`@capacitor/local-notifications`). They fire when the app is closed or the
+  phone is locked, and are restored after a reboot.
+- **Chosen sound.** The clip picked in Profile → Reminders plays as the
+  notification sound. Android fixes a channel's sound at creation, so there is one
+  channel per sound (`reminders_<sound>`); stale ones are deleted.
+- **Same settings as the web.** Both schedulers read `reminder_settings`
+  (localStorage) through `reminderItems()` in `src/lib/reminders.ts`.
+  `src/hooks/useReminders.ts` picks the native or in-app scheduler.
+- **Google sign-in.** Google blocks OAuth in a WebView, so the app opens it in a
+  browser tab and returns through the deep link `com.aalprep.sadhana://auth-callback`
+  (`src/lib/nativeApp.ts`, intent-filter in `AndroidManifest.xml`).
 
-- It **cannot** schedule a notification for a fixed future time while fully closed.
-  (`Notification Triggers`/`showTrigger` was experimental and removed from Chrome;
-  `Periodic Background Sync` is throttled and not time-exact.) The only reliable
-  "while closed" path is **server Web Push**, which we'd have to send on a cron.
-- Even with Web Push, **Android picks the notification sound** — you cannot play
-  Prabhupada's voice from the notification itself. Custom audio only plays after
-  the user taps the notification and the app opens.
+## Adding a new reminder (e.g. a habit)
 
-So the in-app scheduler (`src/hooks/useReminders.ts`) is best-effort only: it works
-while the app runs. A true alarm needs native code.
+Add a `ReminderItem` to the list returned by `reminderItems()` — a stable integer
+`id` (100+ for habits; 1–99 are sadhana reminders), `title`, `body`, `time`. Both
+schedulers pick it up; nothing in the native layer changes.
 
-## Recommended approach: migrate the shell to Capacitor
+## Build
 
-Replace the PWABuilder TWA with a **Capacitor** Android project. This keeps the
-entire existing React/Vite web app as-is (loaded into a WebView) while giving us
-native APIs.
+```bash
+npm run build:android   # tsc + vite build (no service worker) + copy audio + cap sync
+npm run android         # the above, then open Android Studio
+```
 
-1. **Add Capacitor** to this repo:
-   ```bash
-   npm i @capacitor/core @capacitor/android @capacitor/local-notifications
-   npx cap init "Sadhana Tracker" com.aalprep.sadhana --web-dir dist
-   npx cap add android
-   ```
-   Keep `com.aalprep.sadhana` as the package so the existing Play listing and the
-   `assetlinks.json` upload-key fingerprints keep working.
+Needs `.env.local` with the Supabase keys, JDK 21 and the Android SDK (Android
+Studio). Without a local toolchain, the **Android debug APK** GitHub workflow
+builds an installable APK (needs the two `VITE_SUPABASE_*` repository secrets).
 
-2. **Bundle the audio** at `android/app/src/main/res/raw/prabhupada_wakeup.mp3`
-   (res/raw names must be lowercase, letters/digits/underscore).
+Reminder clips are copied from `public/audio/` into `res/raw` by
+`scripts/sync-android-audio.mjs` (hyphens → underscores; git-ignored).
 
-3. **Schedule daily local notifications with the custom sound** via
-   `@capacitor/local-notifications`. A custom `sound` + a dedicated notification
-   **channel** (Android 8+ ties sound to the channel) gives Prabhupada's voice:
-   ```ts
-   import { LocalNotifications } from "@capacitor/local-notifications";
-   await LocalNotifications.createChannel({
-     id: "sadhana-alarm", name: "Sadhana reminders",
-     importance: 5, sound: "prabhupada_wakeup.mp3", visibility: 1,
-   });
-   await LocalNotifications.schedule({ notifications: [
-     { id: 1, channelId: "sadhana-alarm", title: "Fill your sadhana card 🙏",
-       body: "Hare Krishna — record today's japa, reading and hearing.",
-       schedule: { on: { hour: 21, minute: 0 }, allowWhileIdle: true } },
-     { id: 2, channelId: "sadhana-alarm", /* …22:00… */ },
-   ]});
-   ```
-   Read the user's times from the same on-device `reminder_settings` the web app
-   already writes, and re-schedule whenever they change.
+## One-time setup before it works end to end
 
-4. **For a full alarm-clock experience** (rings through silent mode, full-screen
-   over the lock screen, keeps ringing until dismissed) the notification channel is
-   not enough — add a small native plugin using `AlarmManager.setAlarmClock()` +
-   an `Activity` with `USE_FULL_SCREEN_INTENT` and a looping `MediaPlayer`. Request
-   `SCHEDULE_EXACT_ALARM` (Android 12+) and `POST_NOTIFICATIONS` (Android 13+).
+1. **Supabase → Auth → URL Configuration → Redirect URLs**: add
+   `com.aalprep.sadhana://auth-callback`. Without it sign-in in the app returns to
+   the website instead of the app.
+2. **Launcher icon / splash**: still the Capacitor defaults. Replace via Android
+   Studio (*New → Image Asset*) or `@capacitor/assets` using `public/brand/logo-mark.png`.
+3. **Play release**: set `versionCode` in `android/app/build.gradle` above the
+   current TWA release, and sign with the existing upload key.
 
-5. **Build & release**: `npm run build && npx cap sync android`, open in Android
-   Studio, sign with the **existing upload key** (its SHA-256 is already in
-   `public/.well-known/assetlinks.json`), and push a new release to Play.
+## Known limits
 
-## What's already in place (web groundwork, this phase)
-
-- Reminder settings UI + on-device store: `src/lib/reminders.ts`,
-  `src/components/ReminderSettings.tsx` (times, enable toggles, voice/chime choice).
-- Best-effort in-app scheduler: `src/hooks/useReminders.ts`.
-- Audio slot + instructions: `public/audio/`.
-
-The native phase reads the same `reminder_settings` and the same audio clip, so
-moving to Capacitor is additive — no rework of the web app.
+- Reminders are **inexact**: Android may deliver them a few minutes late in Doze /
+  battery saver. Exact delivery needs the user to grant "Alarms & reminders"
+  (`SCHEDULE_EXACT_ALARM`), which is not requested yet.
+- It is a **notification, not an alarm**: it plays the clip once and respects
+  silent / Do Not Disturb. A full alarm (rings through silent, full-screen over the
+  lock screen, loops until dismissed) needs a small native plugin —
+  `AlarmManager.setAlarmClock()` + a full-screen-intent activity + looping
+  `MediaPlayer`.
+- A reminder fires even if the day is already recorded.
+- Settings are per device; nothing is synced to the server.

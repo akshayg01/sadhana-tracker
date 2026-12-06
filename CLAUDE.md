@@ -19,6 +19,7 @@ npm run dev          # Vite dev server
 npm run build        # tsc + vite build (type-check + bundle)
 npm run preview      # preview production build
 npm test             # Vitest (pure logic only)
+npm run build:android  # web build for the Android app + cap sync (see docs/NATIVE_ALARM_PLAN.md)
 
 supabase link --project-ref ffrpsrndadkbtktrlokm   # one-time
 supabase db push                                    # apply migrations to remote
@@ -61,10 +62,17 @@ sync come later.
   the `book_progress` table via `src/lib/journey.ts`. Pure helpers (`nextStatus`,
   `statusOf`) unit-tested in `journey.test.ts`.
 - **Reminders** (`src/components/ReminderSettings.tsx`, `src/lib/reminders.ts`,
-  `src/hooks/useReminders.ts`): on-device (localStorage) reminder times + voice/chime
-  choice; best-effort in-app scheduler fires while the app runs. A true alarm with
-  Srila Prabhupada's voice needs the native phase — see `docs/NATIVE_ALARM_PLAN.md`.
-  Audio clips go in `public/audio/` (not yet committed).
+  `src/hooks/useReminders.ts`): on-device (localStorage) reminder times + sound
+  choice. `reminderItems()` is the single list both schedulers deliver — add new
+  reminder kinds (habits) there. Web: best-effort in-app timers while the app runs.
+  Android app: OS-scheduled local notifications with the chosen sound
+  (`src/lib/nativeReminders.ts`). Audio clips live in `public/audio/`.
+- **Android app** (`android/`, `capacitor.config.ts`): Capacitor shell around the
+  same web build, package `com.aalprep.sadhana`. `src/lib/platform.ts` (`isNative`)
+  gates native-only paths; `src/lib/nativeApp.ts` does Google sign-in via the
+  system browser + deep link and the back button. Build with
+  `npm run build:android` (`--mode android` drops the service worker). Setup,
+  limits and how to add a reminder: `docs/NATIVE_ALARM_PLAN.md`.
 - **Coordinator** (`CoordinatorDashboard.tsx`): pick an authorized group + week,
   see each devotee's totals vs target, drill in, export CSV. Admins see all groups.
 - **Admin** (`AdminPanel.tsx`): users (role/active/group), groups, coordinator
@@ -89,9 +97,9 @@ sync come later.
 ## Not yet built
 
 Personal-target UI for devotees, profile-edit page, offline entry & sync, password
-resets (Google-only auth for now). Reminders exist as in-app groundwork only — the
-real alarm (Srila Prabhupada's voice when closed/locked) needs the native Android
-phase (`docs/NATIVE_ALARM_PLAN.md`). `profiles.active` is set by admin but not yet
+resets (Google-only auth for now). The Android app delivers reminders as
+notifications; a full alarm (rings through silent, over the lock screen) and
+habit reminders are not built (`docs/NATIVE_ALARM_PLAN.md`). `profiles.active` is set by admin but not yet
 enforced at login.
 
 ## Data model (migration `001_schema.sql`)
@@ -114,8 +122,8 @@ admin cross-user policies are deliberately deferred to a later migration.
 1. ✅ Auth + fast daily recording.
 2. Targets UI — admin recommended target done; devotee personal-target UI pending.
 3. ✅ Weekly summary, history (calendar heatmap), streaks.
-4. Reminders — in-app settings + best-effort scheduler done; native alarm (voice)
-   and offline entry & sync pending. Book reading journey ✅ (`src/lib/books.ts`).
+4. Reminders — settings + Android app notifications done (not yet device-tested or
+   released); full alarm, habit reminders and offline entry & sync pending. Book reading journey ✅ (`src/lib/books.ts`).
 5. ✅ Coordinator dashboard (congregation reports, group/week filters, CSV export).
 6. ✅ Admin (accounts, roles/groups, recommended targets, audit). Password resets
    pending (Google-only auth for now).

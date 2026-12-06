@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { supabase } from "../lib/supabase";
+import { signInWithGoogle } from "../lib/nativeApp";
+import { isNative } from "../lib/platform";
 import { LogoFull, LogoMark } from "./Logo";
 
 export default function LandingPage() {
@@ -9,14 +10,11 @@ export default function LandingPage() {
   async function signIn() {
     setLoading(true);
     setError(null);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin },
-    });
-    if (error) {
-      setError(error.message);
-      setLoading(false);
-    }
+    const message = await signInWithGoogle().catch((e: unknown) => String(e));
+    if (message) setError(message);
+    // On the web the page navigates away to Google. In the Android app sign-in
+    // happens in a browser tab over this screen, which may simply be closed.
+    if (message || isNative) setLoading(false);
   }
 
   const cta = (label: string, extra = "") => (

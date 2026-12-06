@@ -28,3 +28,6 @@ yarn-debug.log*
 
 # typescript
 *.tsbuildinfo
+
+# android: reminder clips copied from public/audio by scripts/sync-android-audio.mjs
+/android/app/src/main/res/raw/

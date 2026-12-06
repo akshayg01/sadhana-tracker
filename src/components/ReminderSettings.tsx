@@ -10,6 +10,8 @@ import {
   type Reminder,
   type ReminderSettings as Settings,
 } from "../lib/reminders";
+import { nativePermission, requestNativePermission } from "../lib/nativeReminders";
+import { isNative } from "../lib/platform";
 
 const ROWS: { key: "morning" | "eveningFirst" | "eveningSecond"; label: string; hint: string }[] = [
   { key: "morning", label: "Morning sadhana", hint: "Rise and shine for japa" },
@@ -25,6 +27,7 @@ export default function ReminderSettings() {
 
   useEffect(() => {
     setSettings(loadSettings());
+    if (isNative) nativePermission().then(setPerm).catch(() => {});
   }, []);
 
   function update(next: Settings) {
@@ -37,7 +40,14 @@ export default function ReminderSettings() {
   }
 
   async function enableNotifications() {
-    setPerm(await requestNotificationPermission());
+    if (!isNative) {
+      setPerm(await requestNotificationPermission());
+      return;
+    }
+    const next = await requestNativePermission();
+    setPerm(next);
+    // Nothing was scheduled while permission was missing — schedule now.
+    if (next === "granted") window.dispatchEvent(new Event("reminders-changed"));
   }
 
   return (
@@ -46,15 +56,18 @@ export default function ReminderSettings() {
         <Bell size={18} className="text-saffron-600" /> Reminders
       </div>
       <p className="mb-3 text-sm text-stone-500">
-        Gentle nudges to do your sadhana and fill your card. The reminder can play
-        Srila Prabhupada's voice when you open it.
+        Gentle nudges to do your sadhana and fill your card.
       </p>
 
       {/* Permission */}
       {perm !== "granted" && (
         <button className="btn-primary mb-3 w-full" onClick={enableNotifications} disabled={perm === "denied"}>
           <BellRing size={16} />
-          {perm === "denied" ? "Notifications blocked in browser settings" : "Turn on notifications"}
+          {perm !== "denied"
+            ? "Turn on notifications"
+            : isNative
+              ? "Notifications are off — allow them in phone Settings"
+              : "Notifications blocked in browser settings"}
         </button>
       )}
 
@@ -104,9 +117,9 @@ export default function ReminderSettings() {
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-stone-400">
-        Note: while the app is closed, your phone can only show a reminder with its
-        own sound. A true alarm that rings Prabhupada's voice even when locked is
-        coming in the Android app update.
+        {isNative
+          ? "Reminders ring with the sound you choose, even when the app is closed. Battery saver can delay them by a few minutes."
+          : "Note: on the website, reminders only fire while the app is open, and your phone picks the sound. The updated Android app rings with the sound you choose even when it is closed."}
       </p>
     </div>
   );
