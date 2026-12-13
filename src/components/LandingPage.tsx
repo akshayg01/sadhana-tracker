@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { supabase } from "../lib/supabase";
+import { signInWithGoogle } from "../lib/native";
+import { isNative } from "../lib/platform";
 import { LogoFull, LogoMark } from "./Logo";
 
 export default function LandingPage() {
@@ -9,14 +10,10 @@ export default function LandingPage() {
   async function signIn() {
     setLoading(true);
     setError(null);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin },
-    });
-    if (error) {
-      setError(error.message);
-      setLoading(false);
-    }
+    const message = await signInWithGoogle();
+    if (message) setError(message);
+    // In the app, sign-in finishes in the system browser; let the user retry.
+    if (message || isNative) setLoading(false);
   }
 
   const cta = (label: string, extra = "") => (

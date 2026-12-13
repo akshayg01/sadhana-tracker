@@ -7,7 +7,9 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      injectRegister: "auto",
+      // Registered from src/main.tsx on the website only — the Android app ships
+      // its files inside the APK and must not run a caching service worker.
+      injectRegister: null,
       includeAssets: [
         "favicon-32.png",
         "apple-touch-icon.png",

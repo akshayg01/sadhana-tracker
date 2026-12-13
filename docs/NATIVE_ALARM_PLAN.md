@@ -1,5 +1,9 @@
 # Native alarm phase — Srila Prabhupada's voice reminders
 
+> **Status (Dec 2026):** steps 1–3 are implemented — Capacitor shell, tones in
+> `res/raw`, daily local notifications per tone. Build/release steps are in
+> `docs/ANDROID_BUILD.md`. Step 4 (full alarm-clock mode) is still to do.
+
 Goal: a reminder at 9 PM and 10 PM (and an optional morning wake-up) that **rings
 on its own with Srila Prabhupada's voice even when the phone is locked and the app
 is closed** — a real alarm, not just a notification.

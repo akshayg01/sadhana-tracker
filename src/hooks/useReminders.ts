@@ -1,14 +1,29 @@
 import { useEffect } from "react";
 import { enabledReminders, loadSettings, playSound } from "../lib/reminders";
+import { isNative } from "../lib/platform";
+import { listenForReminderTaps, syncNativeReminders } from "../lib/nativeReminders";
 
 /** Best-effort, in-app reminder scheduler. While the app is running (foreground
  *  or kept alive by the OS), fires a notification + plays the chosen sound at each
  *  enabled time. This is NOT a reliable alarm when the app is fully closed — that
  *  needs the native phase (docs/NATIVE_ALARM_PLAN.md). Re-reads settings whenever
- *  `reminders-changed` is dispatched (see saveSettings). */
+ *  `reminders-changed` is dispatched (see saveSettings).
+ *
+ *  In the Android app the OS schedules the reminders instead (true alarms with
+ *  the chosen tone, even when closed) — see src/lib/nativeReminders.ts. */
 export function useReminders(active: boolean) {
   useEffect(() => {
     if (!active) return;
+
+    if (isNative) {
+      const sync = () => {
+        syncNativeReminders().catch((e) => console.warn("Reminder scheduling failed", e));
+      };
+      listenForReminderTaps();
+      sync();
+      window.addEventListener("reminders-changed", sync);
+      return () => window.removeEventListener("reminders-changed", sync);
+    }
 
     let timers: ReturnType<typeof setTimeout>[] = [];
 

@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { Bell, BellRing, Play } from "lucide-react";
+import { AlarmClock, Bell, BellRing, Play } from "lucide-react";
+import { isNative } from "../lib/platform";
+import {
+  checkExactAlarms,
+  checkNativePermission,
+  openExactAlarmSettings,
+  requestNativePermission,
+  syncNativeReminders,
+} from "../lib/nativeReminders";
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -20,11 +28,16 @@ const ROWS: { key: "morning" | "eveningFirst" | "eveningSecond"; label: string; 
 export default function ReminderSettings() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [perm, setPerm] = useState<NotificationPermission>(
-    typeof Notification !== "undefined" ? Notification.permission : "denied"
+    isNative ? "default" : typeof Notification !== "undefined" ? Notification.permission : "denied"
   );
+  const [exact, setExact] = useState(true);
 
   useEffect(() => {
     setSettings(loadSettings());
+    if (isNative) {
+      void checkNativePermission().then((p) => setPerm(p === "prompt" ? "default" : p));
+      void checkExactAlarms().then(setExact);
+    }
   }, []);
 
   function update(next: Settings) {
@@ -37,7 +50,21 @@ export default function ReminderSettings() {
   }
 
   async function enableNotifications() {
+    if (isNative) {
+      const p = await requestNativePermission();
+      setPerm(p === "prompt" ? "default" : p);
+      if (p === "granted") {
+        setExact(await checkExactAlarms());
+        await syncNativeReminders();
+      }
+      return;
+    }
     setPerm(await requestNotificationPermission());
+  }
+
+  async function allowExactAlarms() {
+    setExact(await openExactAlarmSettings());
+    await syncNativeReminders();
   }
 
   return (
@@ -54,7 +81,18 @@ export default function ReminderSettings() {
       {perm !== "granted" && (
         <button className="btn-primary mb-3 w-full" onClick={enableNotifications} disabled={perm === "denied"}>
           <BellRing size={16} />
-          {perm === "denied" ? "Notifications blocked in browser settings" : "Turn on notifications"}
+          {perm === "denied"
+            ? isNative
+              ? "Notifications blocked — allow them in phone Settings"
+              : "Notifications blocked in browser settings"
+            : "Turn on notifications"}
+        </button>
+      )}
+
+      {isNative && perm === "granted" && !exact && (
+        <button className="btn-ghost mb-3 w-full" onClick={allowExactAlarms}>
+          <AlarmClock size={16} />
+          Allow exact alarms so reminders ring on time
         </button>
       )}
 
@@ -104,9 +142,9 @@ export default function ReminderSettings() {
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-stone-400">
-        Note: while the app is closed, your phone can only show a reminder with its
-        own sound. A true alarm that rings Prabhupada's voice even when locked is
-        coming in the Android app update.
+        {isNative
+          ? "Reminders ring with the tone you choose, even when the app is closed. If your phone is on silent, they show quietly."
+          : "Note: while the app is closed, your phone can only show a reminder with its own sound. Install the Android app for reminders that ring with Srila Prabhupada's voice."}
       </p>
     </div>
   );

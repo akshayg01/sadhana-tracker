@@ -64,7 +64,13 @@ sync come later.
   `src/hooks/useReminders.ts`): on-device (localStorage) reminder times + voice/chime
   choice; best-effort in-app scheduler fires while the app runs. A true alarm with
   Srila Prabhupada's voice needs the native phase — see `docs/NATIVE_ALARM_PLAN.md`.
-  Audio clips go in `public/audio/` (not yet committed).
+  Audio clips live in `public/audio/`. In the Android app, `src/lib/nativeReminders.ts`
+  schedules them as real OS reminders instead (one channel per tone).
+- **Native Android app**: Capacitor shell (`capacitor.config.ts`, package
+  `com.aalprep.sadhana`). `src/lib/platform.ts` (`isNative`), `src/lib/native.ts`
+  (Google sign-in via system browser + deep link with PKCE, back button).
+  `scripts/android-patch.mjs` copies tones to `res/raw` and patches the manifest
+  after `cap add`/`cap sync`. Build/release: `docs/ANDROID_BUILD.md`.
 - **Coordinator** (`CoordinatorDashboard.tsx`): pick an authorized group + week,
   see each devotee's totals vs target, drill in, export CSV. Admins see all groups.
 - **Admin** (`AdminPanel.tsx`): users (role/active/group), groups, coordinator

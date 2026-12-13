@@ -96,3 +96,37 @@ export function enabledReminders(s: ReminderSettings): { key: keyof ReminderSett
   if (s.eveningSecond.enabled) out.push({ key: "eveningSecond", label: "Last reminder — sadhana card", time: s.eveningSecond.time });
   return out;
 }
+
+// ── Native (Capacitor Android) scheduling helpers — pure, unit-tested ───────────
+// The Android app bundles every clip in res/raw (copied by scripts/android-patch.mjs),
+// where names may only use lowercase letters, digits and underscores.
+
+/** res/raw file name for a sound id, e.g. "chant-chant-chant-1" → "chant_chant_chant_1.mp3". */
+export function rawSoundName(soundId: string): string {
+  const id = SOUNDS.some((s) => s.id === soundId) ? soundId : DEFAULT_SOUND;
+  return `${id.replace(/[^a-z0-9]/gi, "_").toLowerCase()}.mp3`;
+}
+
+/** Android ties a sound to a notification channel and a channel can't be changed
+ *  once created, so each tone gets its own channel. */
+export function channelIdFor(soundId: string): string {
+  return `sadhana-${rawSoundName(soundId).replace(/\.mp3$/, "")}`;
+}
+
+/** Stable notification ids per reminder slot, so re-scheduling replaces them. */
+export const NATIVE_IDS = { morning: 101, eveningFirst: 102, eveningSecond: 103 } as const;
+
+export interface NativeReminder {
+  id: number;
+  title: string;
+  hour: number;
+  minute: number;
+}
+
+/** The daily repeating reminders to schedule natively for these settings. */
+export function nativeReminders(s: ReminderSettings): NativeReminder[] {
+  return enabledReminders(s).map((r) => {
+    const [hour, minute] = r.time.split(":").map(Number);
+    return { id: NATIVE_IDS[r.key as keyof typeof NATIVE_IDS], title: r.label, hour, minute };
+  });
+}
