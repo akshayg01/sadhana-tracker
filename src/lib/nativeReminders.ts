@@ -89,6 +89,35 @@ export async function syncNativeReminders(): Promise<void> {
   });
 }
 
+/** Fire a one-off notification a few seconds out, so the user can confirm that
+ *  permission, the channel, and the chosen tone all actually work — without
+ *  waiting for a scheduled time. Returns an error message, or null on success. */
+export async function sendTestNotification(): Promise<string | null> {
+  if ((await checkNativePermission()) !== "granted") {
+    return "Turn on notifications first.";
+  }
+  await ensureChannels();
+  const settings = loadSettings();
+  try {
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: 999,
+          title: "Test reminder 🙏",
+          body: "If you see this, reminders are working. Hare Krishna!",
+          channelId: channelIdFor(settings.sound),
+          sound: rawSoundName(settings.sound),
+          schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true },
+          extra: { route: "record" },
+        },
+      ],
+    });
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : "Could not schedule the test.";
+  }
+}
+
 let tapListener = false;
 
 /** Tapping a reminder opens the Record screen. */

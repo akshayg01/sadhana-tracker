@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Check } from "lucide-react";
 import { ALL_BOOKS, JOURNEY, TOTAL_BOOKS, type BookStatus } from "../lib/books";
 import { loadProgress, nextStatus, setBookStatus, statusOf, type ProgressMap } from "../lib/journey";
+import { useLang } from "../hooks/useLang";
 
 export default function BookJourney({ userId }: { userId: string }) {
   const [progress, setProgress] = useState<ProgressMap>({});
   const [loading, setLoading] = useState(true);
+  const { t } = useLang();
 
   useEffect(() => {
     let active = true;
@@ -63,18 +65,15 @@ export default function BookJourney({ userId }: { userId: string }) {
       {/* Summary */}
       <div className="card mb-5">
         <div className="mb-1 flex items-center gap-2 font-semibold text-stone-800">
-          <BookOpen size={18} className="text-saffron-600" /> My reading journey
+          <BookOpen size={18} className="text-saffron-600" /> {t("books.title")}
         </div>
-        <p className="mb-3 text-sm text-stone-500">
-          Srila Prabhupada's books, one milestone at a time. Tap a book to mark it
-          <span className="whitespace-nowrap"> reading → read</span>.
-        </p>
+        <p className="mb-3 text-sm text-stone-500">{t("books.desc")}</p>
         <div className="mb-2 flex items-end justify-between">
           <span className="text-3xl font-black tabular-nums text-saffron-700">
             {counts.read}
             <span className="text-lg font-bold text-stone-300"> / {TOTAL_BOOKS}</span>
           </span>
-          <span className="text-sm font-medium text-stone-500">{pct}% complete</span>
+          <span className="text-sm font-medium text-stone-500">{t("books.percentComplete", { pct })}</span>
         </div>
         <div className="h-2.5 w-full overflow-hidden rounded-full bg-stone-100">
           <div
@@ -84,18 +83,18 @@ export default function BookJourney({ userId }: { userId: string }) {
         </div>
         {counts.reading > 0 && (
           <p className="mt-2 text-xs font-medium text-amber-600">
-            📖 {counts.reading} in progress right now
+            {t("books.inProgress", { n: counts.reading })}
           </p>
         )}
         {counts.read === TOTAL_BOOKS && (
           <p className="mt-2 text-sm font-semibold text-emerald-600">
-            🎉 You've read the entire canon. Hare Krishna!
+            {t("books.allRead")}
           </p>
         )}
       </div>
 
       {loading ? (
-        <div className="py-16 text-center text-stone-400">Loading…</div>
+        <div className="py-16 text-center text-stone-400">{t("common.loading")}</div>
       ) : (
         <div className="space-y-7">
           {JOURNEY.map((stage) => {
@@ -147,7 +146,7 @@ export default function BookJourney({ userId }: { userId: string }) {
                                 status === "read" ? "text-emerald-600" : "text-amber-600"
                               }`}
                             >
-                              {status === "read" ? "Read ✓" : "Reading now"}
+                              {status === "read" ? t("books.read") : t("books.readingNow")}
                             </div>
                           )}
                         </button>

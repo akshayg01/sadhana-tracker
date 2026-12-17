@@ -1,7 +1,12 @@
 import { useEffect } from "react";
 import { enabledReminders, loadSettings, playSound } from "../lib/reminders";
 import { isNative } from "../lib/platform";
-import { listenForReminderTaps, syncNativeReminders } from "../lib/nativeReminders";
+import {
+  checkNativePermission,
+  listenForReminderTaps,
+  requestNativePermission,
+  syncNativeReminders,
+} from "../lib/nativeReminders";
 
 /** Best-effort, in-app reminder scheduler. While the app is running (foreground
  *  or kept alive by the OS), fires a notification + plays the chosen sound at each
@@ -20,7 +25,15 @@ export function useReminders(active: boolean) {
         syncNativeReminders().catch((e) => console.warn("Reminder scheduling failed", e));
       };
       listenForReminderTaps();
-      sync();
+      // Reminders are on by default: ask for notification permission the first
+      // time the app runs (Android only prompts once), then schedule the default
+      // evening reminders. If already granted/denied this just re-syncs.
+      void (async () => {
+        if ((await checkNativePermission()) === "prompt") {
+          await requestNativePermission();
+        }
+        sync();
+      })();
       window.addEventListener("reminders-changed", sync);
       return () => window.removeEventListener("reminders-changed", sync);
     }

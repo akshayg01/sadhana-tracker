@@ -2,10 +2,12 @@ import { useState } from "react";
 import { signInWithGoogle } from "../lib/native";
 import { isNative } from "../lib/platform";
 import { LogoFull, LogoMark } from "./Logo";
+import { useLang } from "../hooks/useLang";
 
 export default function LandingPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useLang();
 
   async function signIn() {
     setLoading(true);
@@ -22,14 +24,14 @@ export default function LandingPage() {
       disabled={loading}
       className={`inline-flex items-center justify-center gap-2 rounded-xl bg-orange-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-orange-200 transition-all hover:-translate-y-0.5 hover:bg-orange-700 hover:shadow-orange-300 active:translate-y-0 disabled:opacity-60 ${extra}`}
     >
-      {loading ? "Opening Google…" : label}
+      {loading ? t("landing.opening") : label}
     </button>
   );
 
   return (
     <div style={{ scrollBehavior: "smooth" }} className="min-h-screen bg-white text-stone-900">
       {/* ── Navbar ───────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 border-b border-stone-100 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-50 border-b border-stone-100 bg-white pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <span className="flex items-center gap-2.5 text-xl font-bold tracking-tight">
             <LogoFull className="h-8 w-auto" />
@@ -40,13 +42,13 @@ export default function LandingPage() {
               onClick={signIn}
               className="hidden text-sm font-medium text-stone-600 transition-colors hover:text-stone-900 sm:block"
             >
-              Sign in
+              {t("landing.signIn")}
             </button>
             <button
               onClick={signIn}
               className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-px hover:bg-orange-700"
             >
-              Get Started
+              {t("landing.getStarted")}
             </button>
           </div>
         </div>
@@ -71,33 +73,32 @@ export default function LandingPage() {
             <div className="max-w-xl">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-orange-100 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-500" />
-                For Sharanagati devotees
+                {t("landing.badge")}
               </div>
               <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-stone-900 sm:text-5xl lg:text-6xl">
-                Your daily sadhana,<br />
-                <span className="text-orange-600">recorded in seconds.</span>
+                {t("landing.heroTitle1")}<br />
+                <span className="text-orange-600">{t("landing.heroTitle2")}</span>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-stone-500 sm:text-xl">
-                Log japa rounds, reading, and hearing from your phone — gently build
-                consistency with targets, streaks, and weekly progress.
+                {t("landing.heroSubtitle")}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                {cta("Continue with Google")}
+                {cta(t("landing.continueGoogle"))}
                 <a
                   href="#how-it-works"
                   className="inline-flex items-center gap-2 rounded-xl border border-stone-200 px-6 py-3.5 text-base font-medium text-stone-700 transition-all hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700"
                 >
-                  See how it works
+                  {t("landing.seeHow")}
                 </a>
               </div>
               {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
               <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
                 {[
-                  ["🔒", "Private to you"],
-                  ["⏱️", "Under 2 minutes"],
-                  ["📿", "Japa · Reading · Hearing"],
-                  ["📱", "Works on any phone"],
+                  ["🔒", t("landing.chipPrivate")],
+                  ["⏱️", t("landing.chipFast")],
+                  ["📿", t("landing.chipJapa")],
+                  ["📱", t("landing.chipPhone")],
                 ].map(([icon, label]) => (
                   <span key={label} className="flex items-center gap-1.5 text-sm font-medium text-stone-500">
                     <span className="text-base">{icon}</span>
@@ -267,7 +268,7 @@ export default function LandingPage() {
         <div className="relative mx-auto max-w-6xl px-4 text-center sm:px-6">
           <h2 className="mb-4 text-2xl font-bold text-white sm:text-3xl lg:text-4xl">Begin your daily record today</h2>
           <p className="mb-8 text-lg text-orange-100">It takes seconds. Your consistency does the rest. 🙏</p>
-          {cta("Continue with Google", "!bg-white !text-orange-700 !shadow-orange-900/20 hover:!bg-orange-50")}
+          {cta(t("landing.continueGoogle"), "!bg-white !text-orange-700 !shadow-orange-900/20 hover:!bg-orange-50")}
         </div>
       </section>
 
@@ -283,7 +284,7 @@ export default function LandingPage() {
               <p className="mt-1 text-sm text-stone-500">Sadhana Tracker — consistency in practice, one day at a time.</p>
             </div>
             <nav className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
-              <button onClick={signIn} className="transition-colors hover:text-white">Sign in</button>
+              <button onClick={signIn} className="transition-colors hover:text-white">{t("landing.signIn")}</button>
               <a href="#how-it-works" className="transition-colors hover:text-white">How it works</a>
             </nav>
           </div>

@@ -5,6 +5,7 @@ import { deleteMyAccount } from "../lib/account";
 import { normalizeWhatsapp } from "../lib/share";
 import { supabase } from "../lib/supabase";
 import ReminderSettings from "./ReminderSettings";
+import { useLang } from "../hooks/useLang";
 
 export default function ProfilePage({
   profile,
@@ -15,6 +16,7 @@ export default function ProfilePage({
   email: string | null;
   onSaved: () => void;
 }) {
+  const { t, lang, setLang } = useLang();
   const [reportTo, setReportTo] = useState(profile?.report_whatsapp ?? "");
   const [savingNum, setSavingNum] = useState(false);
   const [numSaved, setNumSaved] = useState(false);
@@ -30,7 +32,7 @@ export default function ProfilePage({
       .eq("user_id", profile.user_id);
     setSavingNum(false);
     if (error) {
-      alert("Could not save the number. Please try again.");
+      alert(t("profile.numSaveError"));
       return;
     }
     setNumSaved(true);
@@ -52,7 +54,7 @@ export default function ProfilePage({
       // signOut() inside deleteMyAccount ends the session; App re-renders to
       // the landing page and this component unmounts.
     } catch (e) {
-      setError("Could not delete your account. Please try again, or contact support.");
+      setError(t("profile.deleteError"));
       console.error(e);
       setDeleting(false);
     }
@@ -72,36 +74,53 @@ export default function ProfilePage({
           </div>
         </div>
         <dl className="space-y-2 text-sm">
-          <Row label="Role" value={profile?.role ?? "devotee"} />
-          {profile?.group_name && <Row label="Group" value={profile.group_name} />}
-          {profile?.devotee_id && <Row label="Devotee ID" value={profile.devotee_id} />}
+          <Row label={t("profile.role")} value={t(`role.${profile?.role ?? "devotee"}`)} />
+          {profile?.group_name && <Row label={t("profile.group")} value={profile.group_name} />}
+          {profile?.devotee_id && <Row label={t("profile.devoteeId")} value={profile.devotee_id} />}
         </dl>
+      </div>
+
+      {/* Language */}
+      <div className="card">
+        <div className="mb-2 font-semibold text-stone-800">{t("profile.language")}</div>
+        <div className="flex gap-2">
+          {(["en", "bn"] as const).map((l) => (
+            <button
+              key={l}
+              onClick={() => setLang(l)}
+              className={`flex-1 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
+                lang === l
+                  ? "border-saffron-300 bg-saffron-50 text-saffron-700"
+                  : "border-stone-200 text-stone-600"
+              }`}
+            >
+              {l === "en" ? "English" : "বাংলা"}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* WhatsApp reporting */}
       <div className="card">
         <div className="mb-1 flex items-center gap-2 font-semibold text-stone-800">
-          <MessageCircle size={18} className="text-[#25D366]" /> Daily report on WhatsApp
+          <MessageCircle size={18} className="text-[#25D366]" /> {t("profile.whatsappTitle")}
         </div>
-        <p className="mb-3 text-sm text-stone-500">
-          By default your report goes to your group's coordinator. Set a number here only if you
-          report to someone else — it overrides the group number.
-        </p>
+        <p className="mb-3 text-sm text-stone-500">{t("profile.whatsappDesc")}</p>
         <div className="flex gap-2">
           <input
             className="field flex-1"
             type="tel"
             inputMode="tel"
-            placeholder="e.g. 98765 43210"
+            placeholder={t("profile.numberPlaceholder")}
             value={reportTo}
             onChange={(e) => setReportTo(e.target.value)}
           />
           <button className="btn-primary" onClick={saveNumber} disabled={savingNum || numInvalid}>
-            {numSaved ? <Check size={18} /> : savingNum ? "…" : "Save"}
+            {numSaved ? <Check size={18} /> : savingNum ? "…" : t("common.save")}
           </button>
         </div>
         {numInvalid && (
-          <p className="mt-1 text-xs text-red-600">Enter a 10-digit mobile number, or include the country code.</p>
+          <p className="mt-1 text-xs text-red-600">{t("profile.numInvalid")}</p>
         )}
       </div>
 
@@ -111,12 +130,9 @@ export default function ProfilePage({
       {/* Danger zone */}
       <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
         <div className="mb-2 flex items-center gap-2 font-semibold text-red-700">
-          <AlertTriangle size={18} /> Delete account
+          <AlertTriangle size={18} /> {t("profile.deleteTitle")}
         </div>
-        <p className="mb-3 text-sm text-red-700/80">
-          Permanently delete your account and all your sadhana records. This
-          cannot be undone.
-        </p>
+        <p className="mb-3 text-sm text-red-700/80">{t("profile.deleteDesc")}</p>
         <button
           className="btn w-full bg-red-600 text-white hover:bg-red-700"
           onClick={() => {
@@ -125,7 +141,7 @@ export default function ProfilePage({
             setConfirmOpen(true);
           }}
         >
-          <Trash2 size={18} /> Delete my account
+          <Trash2 size={18} /> {t("profile.deleteBtn")}
         </button>
       </div>
 
@@ -134,16 +150,12 @@ export default function ProfilePage({
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
             <div className="mb-2 flex items-center gap-2 text-lg font-bold text-red-700">
-              <AlertTriangle size={20} /> Delete account?
+              <AlertTriangle size={20} /> {t("profile.deleteConfirmTitle")}
             </div>
-            <p className="mb-4 text-sm text-stone-600">
-              This permanently deletes your profile and every sadhana record you
-              have saved. It cannot be undone. Type <strong>DELETE</strong> to
-              confirm.
-            </p>
+            <p className="mb-4 text-sm text-stone-600">{t("profile.deleteConfirmDesc")}</p>
             <input
               className="field mb-3"
-              placeholder="Type DELETE"
+              placeholder={t("profile.deletePlaceholder")}
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               autoFocus
@@ -155,14 +167,14 @@ export default function ProfilePage({
                 onClick={() => setConfirmOpen(false)}
                 disabled={deleting}
               >
-                Cancel
+                {t("common.cancel")}
               </button>
               <button
                 className="btn flex-1 bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
                 onClick={handleDelete}
                 disabled={deleting || typed.trim().toUpperCase() !== "DELETE"}
               >
-                {deleting ? "Deleting…" : "Delete permanently"}
+                {deleting ? t("profile.deleting") : t("profile.deletePermanently")}
               </button>
             </div>
           </div>

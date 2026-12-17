@@ -3,6 +3,7 @@ import { useSession } from "./hooks/useSession";
 import { useProfile } from "./hooks/useProfile";
 import { useGroup } from "./hooks/useGroup";
 import { useReminders } from "./hooks/useReminders";
+import { useLang } from "./hooks/useLang";
 import { useHashSegments } from "./lib/hashRoute";
 import { supabase } from "./lib/supabase";
 import LandingPage from "./components/LandingPage";
@@ -23,6 +24,7 @@ export default function App() {
   const { group, reload: reloadGroup } = useGroup(profile?.group_id);
   const [segments, navigate] = useHashSegments();
   useReminders(!!userId);
+  const { t } = useLang();
 
   const isAdmin = profile?.role === "admin";
   const isCoordinator = profile?.role === "coordinator" || isAdmin;
@@ -33,7 +35,7 @@ export default function App() {
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 text-stone-400">
         <LogoMark className="h-14 w-14 animate-pulse" />
-        <span className="text-sm">Loading…</span>
+        <span className="text-sm">{t("common.loading")}</span>
       </div>
     );
   }
@@ -53,42 +55,42 @@ export default function App() {
   const name = profile?.full_name ?? session.user.email ?? "Devotee";
 
   const navItems = [
-    { id: "record", label: "Record", icon: BookOpen },
-    { id: "progress", label: "Progress", icon: BarChart3 },
-    { id: "journey", label: "Books", icon: BookMarked },
-    ...(isCoordinator ? [{ id: "coordinator", label: "Reports", icon: ClipboardList }] : []),
-    ...(isAdmin ? [{ id: "admin", label: "Admin", icon: Shield }] : []),
+    { id: "record", label: t("nav.record"), icon: BookOpen },
+    { id: "progress", label: t("nav.progress"), icon: BarChart3 },
+    { id: "journey", label: t("nav.books"), icon: BookMarked },
+    ...(isCoordinator ? [{ id: "coordinator", label: t("nav.reports"), icon: ClipboardList }] : []),
+    ...(isAdmin ? [{ id: "admin", label: t("nav.admin"), icon: Shield }] : []),
   ];
 
   return (
     <div className="min-h-[100dvh]">
-      <header className="sticky top-0 z-10 border-b border-stone-200 bg-saffron-50/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-stone-200 bg-saffron-50 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <LogoMark className="h-9 w-9 shrink-0" />
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold text-stone-900">
-                Hare Krishna, {name.split(" ")[0]} 🙏
+                {t("header.greeting", { name: name.split(" ")[0] })}
               </div>
-              <div className="text-xs text-stone-400">Sharanagati · Sadhana Tracker</div>
+              <div className="truncate text-xs text-stone-400">{t("header.subtitle")}</div>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               className="btn-ghost !px-3 !py-2"
               onClick={() => navigate(["group"])}
-              aria-label="My group"
+              aria-label={t("aria.myGroup")}
             >
               <Users size={18} />
             </button>
             <button
               className="btn-ghost !px-3 !py-2"
               onClick={() => navigate(["profile"])}
-              aria-label="Profile"
+              aria-label={t("aria.profile")}
             >
               <User size={18} />
             </button>
-            <button className="btn-ghost !px-3 !py-2" onClick={() => supabase.auth.signOut()} aria-label="Sign out">
+            <button className="btn-ghost !px-3 !py-2" onClick={() => supabase.auth.signOut()} aria-label={t("aria.signOut")}>
               <LogOut size={18} />
             </button>
           </div>
@@ -110,7 +112,7 @@ export default function App() {
         {page === "profile" && <ProfilePage profile={profile} email={session.user.email ?? null} onSaved={reloadProfile} />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 backdrop-blur">
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-2xl">
           {navItems.map((item) => {
             const Icon = item.icon;

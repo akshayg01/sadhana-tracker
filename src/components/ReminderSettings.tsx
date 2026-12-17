@@ -6,6 +6,7 @@ import {
   checkNativePermission,
   openExactAlarmSettings,
   requestNativePermission,
+  sendTestNotification,
   syncNativeReminders,
 } from "../lib/nativeReminders";
 import {
@@ -18,11 +19,12 @@ import {
   type Reminder,
   type ReminderSettings as Settings,
 } from "../lib/reminders";
+import { useLang } from "../hooks/useLang";
 
-const ROWS: { key: "morning" | "eveningFirst" | "eveningSecond"; label: string; hint: string }[] = [
-  { key: "morning", label: "Morning sadhana", hint: "Rise and shine for japa" },
-  { key: "eveningFirst", label: "Evening reminder", hint: "Fill your sadhana card" },
-  { key: "eveningSecond", label: "Final reminder", hint: "Last nudge before bed" },
+const ROWS: { key: "morning" | "eveningFirst" | "eveningSecond"; labelKey: string; hintKey: string }[] = [
+  { key: "morning", labelKey: "reminders.morning", hintKey: "reminders.morningHint" },
+  { key: "eveningFirst", labelKey: "reminders.evening", hintKey: "reminders.eveningHint" },
+  { key: "eveningSecond", labelKey: "reminders.final", hintKey: "reminders.finalHint" },
 ];
 
 export default function ReminderSettings() {
@@ -31,6 +33,8 @@ export default function ReminderSettings() {
     isNative ? "default" : typeof Notification !== "undefined" ? Notification.permission : "denied"
   );
   const [exact, setExact] = useState(true);
+  const [testMsg, setTestMsg] = useState<string | null>(null);
+  const { t } = useLang();
 
   useEffect(() => {
     setSettings(loadSettings());
@@ -67,15 +71,18 @@ export default function ReminderSettings() {
     await syncNativeReminders();
   }
 
+  async function testNotification() {
+    const err = await sendTestNotification();
+    setTestMsg(err ?? t("reminders.testSent"));
+    setTimeout(() => setTestMsg(null), 4000);
+  }
+
   return (
     <div className="card">
       <div className="mb-1 flex items-center gap-2 font-semibold text-stone-800">
-        <Bell size={18} className="text-saffron-600" /> Reminders
+        <Bell size={18} className="text-saffron-600" /> {t("reminders.title")}
       </div>
-      <p className="mb-3 text-sm text-stone-500">
-        Gentle nudges to do your sadhana and fill your card. The reminder can play
-        Srila Prabhupada's voice when you open it.
-      </p>
+      <p className="mb-3 text-sm text-stone-500">{t("reminders.desc")}</p>
 
       {/* Permission */}
       {perm !== "granted" && (
@@ -83,22 +90,31 @@ export default function ReminderSettings() {
           <BellRing size={16} />
           {perm === "denied"
             ? isNative
-              ? "Notifications blocked — allow them in phone Settings"
-              : "Notifications blocked in browser settings"
-            : "Turn on notifications"}
+              ? t("reminders.blockedNative")
+              : t("reminders.blockedWeb")
+            : t("reminders.turnOn")}
         </button>
       )}
 
       {isNative && perm === "granted" && !exact && (
         <button className="btn-ghost mb-3 w-full" onClick={allowExactAlarms}>
           <AlarmClock size={16} />
-          Allow exact alarms so reminders ring on time
+          {t("reminders.allowExact")}
         </button>
+      )}
+
+      {isNative && perm === "granted" && (
+        <>
+          <button className="btn-ghost mb-1 w-full" onClick={testNotification}>
+            <BellRing size={16} /> {t("reminders.test")}
+          </button>
+          {testMsg && <p className="mb-2 text-center text-xs text-stone-500">{testMsg}</p>}
+        </>
       )}
 
       {/* Reminder rows */}
       <div className="space-y-2">
-        {ROWS.map(({ key, label, hint }) => {
+        {ROWS.map(({ key, labelKey, hintKey }) => {
           const r = settings[key];
           return (
             <div
@@ -109,8 +125,8 @@ export default function ReminderSettings() {
             >
               <Toggle checked={r.enabled} onChange={(v) => patchRow(key, { enabled: v })} />
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium text-stone-800">{label}</div>
-                <div className="truncate text-xs text-stone-400">{hint}</div>
+                <div className="text-sm font-medium text-stone-800">{t(labelKey)}</div>
+                <div className="truncate text-xs text-stone-400">{t(hintKey)}</div>
               </div>
               <input
                 type="time"
@@ -136,15 +152,13 @@ export default function ReminderSettings() {
             </option>
           ))}
         </select>
-        <button className="btn-ghost !px-4" onClick={() => playSound(settings.sound)} aria-label="Preview sound">
+        <button className="btn-ghost !px-4" onClick={() => playSound(settings.sound)} aria-label={t("reminders.previewSound")}>
           <Play size={18} />
         </button>
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-stone-400">
-        {isNative
-          ? "Reminders ring with the tone you choose, even when the app is closed. If your phone is on silent, they show quietly."
-          : "Note: while the app is closed, your phone can only show a reminder with its own sound. Install the Android app for reminders that ring with Srila Prabhupada's voice."}
+        {isNative ? t("reminders.noteNative") : t("reminders.noteWeb")}
       </p>
     </div>
   );

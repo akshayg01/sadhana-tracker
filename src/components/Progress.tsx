@@ -13,6 +13,7 @@ import {
 } from "../lib/stats";
 import type { Target } from "../lib/types";
 import MonthCalendar from "./MonthCalendar";
+import { useLang } from "../hooks/useLang";
 
 const WEEKDAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -30,6 +31,7 @@ export default function Progress({
   const [targets, setTargets] = useState<Target[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
+  const { t } = useLang();
 
   useEffect(() => {
     let active = true;
@@ -55,23 +57,23 @@ export default function Progress({
   const weekTarget = resolveTarget(today, targets);
 
   if (loading) {
-    return <div className="py-20 text-center text-stone-400">Loading your progress…</div>;
+    return <div className="py-20 text-center text-stone-400">{t("progress.loading")}</div>;
   }
 
   return (
     <div className="mx-auto w-full max-w-md space-y-4 px-4 pb-24 pt-4">
       {/* Streak stats */}
       <div className="grid grid-cols-3 gap-3">
-        <Stat icon={<Flame size={18} className="text-orange-600" />} value={streaks.current} label="Day streak" />
-        <Stat icon={<Trophy size={18} className="text-amber-600" />} value={streaks.longest} label="Best streak" />
-        <Stat icon={<TargetIcon size={18} className="text-emerald-600" />} value={`${weekSummary.daysMet}/7`} label="This week" />
+        <Stat icon={<Flame size={18} className="text-orange-600" />} value={streaks.current} label={t("progress.dayStreak")} />
+        <Stat icon={<Trophy size={18} className="text-amber-600" />} value={streaks.longest} label={t("progress.bestStreak")} />
+        <Stat icon={<TargetIcon size={18} className="text-emerald-600" />} value={`${weekSummary.daysMet}/7`} label={t("progress.thisWeek")} />
       </div>
 
       {/* Weekly summary */}
       <div className="card">
         <div className="mb-3 flex items-center justify-between">
-          <span className="font-semibold text-stone-800">This week</span>
-          <span className="text-xs text-stone-400">Target {weekTarget.japa_rounds} rounds/day</span>
+          <span className="font-semibold text-stone-800">{t("progress.thisWeek")}</span>
+          <span className="text-xs text-stone-400">{t("progress.targetPerDay", { n: weekTarget.japa_rounds })}</span>
         </div>
 
         <div className="mb-4 grid grid-cols-7 gap-1.5">
@@ -99,9 +101,9 @@ export default function Progress({
         </div>
 
         <div className="grid grid-cols-3 gap-3 border-t border-stone-100 pt-3 text-center">
-          <Mini icon={<Flame size={14} />} value={weekSummary.rounds} label="rounds" />
-          <Mini icon={<BookOpen size={14} />} value={`${weekSummary.readingMinutes}m`} label="reading" />
-          <Mini icon={<Headphones size={14} />} value={`${weekSummary.hearingMinutes}m`} label="hearing" />
+          <Mini icon={<Flame size={14} />} value={weekSummary.rounds} label={t("progress.rounds")} />
+          <Mini icon={<BookOpen size={14} />} value={`${weekSummary.readingMinutes}m`} label={t("progress.reading")} />
+          <Mini icon={<Headphones size={14} />} value={`${weekSummary.hearingMinutes}m`} label={t("progress.hearing")} />
         </div>
 
         <a
@@ -113,7 +115,7 @@ export default function Progress({
           target="_blank"
           rel="noopener noreferrer"
         >
-          <MessageCircle size={18} /> Share this week
+          <MessageCircle size={18} /> {t("progress.shareWeek")}
         </a>
       </div>
 
@@ -132,7 +134,7 @@ export default function Progress({
           {totals.get(selected) ? (
             <DayDetail day={totals.get(selected)!} target={resolveTarget(selected, targets)} />
           ) : (
-            <p className="text-sm text-stone-400">No entry recorded this day.</p>
+            <p className="text-sm text-stone-400">{t("progress.noEntry")}</p>
           )}
         </div>
       )}

@@ -18,9 +18,10 @@ body {
   color: #1c1917;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
-  /* respect iOS safe areas when installed as PWA */
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* Only the horizontal insets here (landscape notches). The top/bottom insets
+     are owned by the sticky header and fixed bottom nav, so they stay correct
+     even when content scrolls under the Android status / navigation bars. */
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
 /* Big, thumb-friendly tap targets everywhere */

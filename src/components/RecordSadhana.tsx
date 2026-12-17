@@ -11,6 +11,7 @@ import {
   saveDay,
 } from "../lib/records";
 import { buildSadhanaMessage, whatsappUrl } from "../lib/share";
+import { useLang } from "../hooks/useLang";
 
 export default function RecordSadhana({
   userId,
@@ -29,6 +30,7 @@ export default function RecordSadhana({
   // Snapshot of what's in the DB for this day; null = no record yet.
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const { t } = useLang();
 
   useEffect(() => {
     let active = true;
@@ -56,7 +58,7 @@ export default function RecordSadhana({
       setSavedAt(Date.now());
       setSavedSnapshot(JSON.stringify(draft));
     } catch (e) {
-      alert("Could not save. Please check your connection and try again.");
+      alert(t("record.saveError"));
       console.error(e);
     } finally {
       setSaving(false);
@@ -90,7 +92,7 @@ export default function RecordSadhana({
     <div className="mx-auto w-full max-w-md px-4 pb-44 pt-4">
       {/* Date nav */}
       <div className="mb-4 flex items-center justify-between">
-        <button className="btn-ghost !px-3" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">
+        <button className="btn-ghost !px-3" onClick={() => setDate(addDays(date, -1))} aria-label={t("record.prevDay")}>
           <ChevronLeft size={20} />
         </button>
         <div className="text-center">
@@ -101,20 +103,20 @@ export default function RecordSadhana({
           className="btn-ghost !px-3 disabled:opacity-30"
           onClick={() => setDate(addDays(date, 1))}
           disabled={isToday}
-          aria-label="Next day"
+          aria-label={t("record.nextDay")}
         >
           <ChevronRight size={20} />
         </button>
       </div>
 
       {loading ? (
-        <div className="py-20 text-center text-stone-400">Loading…</div>
+        <div className="py-20 text-center text-stone-400">{t("common.loading")}</div>
       ) : (
         <div className="space-y-4">
           {/* Japa */}
           <div className="card">
             <div className="mb-3 flex items-center justify-between">
-              <span className="font-semibold text-stone-800">🪷 Japa rounds</span>
+              <span className="font-semibold text-stone-800">🪷 {t("record.japaRounds")}</span>
               <span className="text-2xl font-bold tabular-nums text-saffron-700">{draft.rounds}</span>
             </div>
             <div className="flex items-center gap-3">
@@ -137,10 +139,11 @@ export default function RecordSadhana({
           {/* Reading */}
           <SessionList
             icon={<BookOpen size={18} className="text-saffron-600" />}
-            title="Reading"
-            totalLabel={`${readingMinutes(draft)} min`}
+            title={t("record.reading")}
+            addLabel={t("record.addReading")}
+            totalLabel={t("record.minUnit", { n: readingMinutes(draft) })}
             rows={draft.reading.map((r) => ({ name: r.book_title, minutes: r.minutes }))}
-            placeholder="Book title"
+            placeholder={t("record.bookTitle")}
             onChange={(rows) =>
               setDraft((d) => ({
                 ...d,
@@ -152,10 +155,11 @@ export default function RecordSadhana({
           {/* Hearing */}
           <SessionList
             icon={<Headphones size={18} className="text-saffron-600" />}
-            title="Hearing"
-            totalLabel={`${hearingMinutes(draft)} min`}
+            title={t("record.hearing")}
+            addLabel={t("record.addHearing")}
+            totalLabel={t("record.minUnit", { n: hearingMinutes(draft) })}
             rows={draft.hearing.map((h) => ({ name: h.lecture_title, minutes: h.minutes }))}
-            placeholder="Lecture title"
+            placeholder={t("record.lectureTitle")}
             onChange={(rows) =>
               setDraft((d) => ({
                 ...d,
@@ -166,10 +170,10 @@ export default function RecordSadhana({
 
           {/* Reflection */}
           <div className="card">
-            <label className="label">Reflection (optional)</label>
+            <label className="label">{t("record.reflection")}</label>
             <textarea
               className="field min-h-[72px] resize-y"
-              placeholder="A thought from today's practice…"
+              placeholder={t("record.reflectionPlaceholder")}
               value={draft.reflection}
               onChange={(e) => setDraft((d) => ({ ...d, reflection: e.target.value }))}
             />
@@ -179,7 +183,7 @@ export default function RecordSadhana({
 
       {/* Sticky save bar */}
       {!loading && (
-        <div className="fixed inset-x-0 bottom-[3.75rem] z-10 border-t border-stone-200 bg-white/90 p-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-[calc(3.75rem_+_env(safe-area-inset-bottom))] z-10 border-t border-stone-200 bg-white p-3">
           <div className="mx-auto max-w-md">
             {canShare ? (
               <div className="flex gap-2">
@@ -189,20 +193,20 @@ export default function RecordSadhana({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <MessageCircle size={20} /> {savedAt ? "Saved · Send" : "Send on WhatsApp"}
+                  <MessageCircle size={20} /> {savedAt ? t("record.savedSend") : t("record.sendWhatsapp")}
                 </a>
-                <button className="btn-ghost !px-4" onClick={copyMessage} aria-label="Copy report">
+                <button className="btn-ghost !px-4" onClick={copyMessage} aria-label={t("record.copyReport")}>
                   {copied ? <Check size={20} /> : <Copy size={20} />}
                 </button>
               </div>
             ) : (
               <button className="btn-primary w-full text-lg" onClick={save} disabled={saving}>
-                {saving ? "Saving…" : "Save sadhana"}
+                {saving ? t("record.saving") : t("record.save")}
               </button>
             )}
             {canShare && !reportTo && (
               <a href="#/profile" className="mt-1 block text-center text-xs text-stone-400 underline">
-                Add your reporting person's number in Profile to send directly
+                {t("record.addNumberHint")}
               </a>
             )}
           </div>
@@ -220,6 +224,7 @@ interface Row {
 function SessionList({
   icon,
   title,
+  addLabel,
   totalLabel,
   rows,
   placeholder,
@@ -227,11 +232,13 @@ function SessionList({
 }: {
   icon: React.ReactNode;
   title: string;
+  addLabel: string;
   totalLabel: string;
   rows: Row[];
   placeholder: string;
   onChange: (rows: Row[]) => void;
 }) {
+  const { t } = useLang();
   function update(i: number, patch: Partial<Row>) {
     onChange(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
@@ -256,14 +263,14 @@ function SessionList({
             <input
               className="field w-20 text-center"
               inputMode="numeric"
-              placeholder="min"
+              placeholder={t("record.minShort")}
               value={r.minutes || ""}
               onChange={(e) => update(i, { minutes: parseInt(e.target.value) || 0 })}
             />
             <button
               className="btn-ghost !px-3"
               onClick={() => onChange(rows.filter((_, idx) => idx !== i))}
-              aria-label="Remove"
+              aria-label={t("common.remove")}
             >
               <Trash2 size={18} />
             </button>
@@ -275,7 +282,7 @@ function SessionList({
         className="btn-ghost mt-2 w-full !py-2 text-sm"
         onClick={() => onChange([...rows, { name: "", minutes: 0 }])}
       >
-        <Plus size={16} /> Add {title.toLowerCase()}
+        <Plus size={16} /> {addLabel}
       </button>
     </div>
   );
