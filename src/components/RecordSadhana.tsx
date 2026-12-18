@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { BookOpen, Check, ChevronLeft, ChevronRight, Copy, Headphones, MessageCircle, Minus, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, Copy, GraduationCap, HandHeart, Headphones, MessageCircle, Minus, Moon, Plus, Sunrise, Trash2 } from "lucide-react";
 import { addDays, dayLabel, localDateKey } from "../lib/date";
 import {
   type DayDraft,
@@ -113,6 +113,15 @@ export default function RecordSadhana({
         <div className="py-20 text-center text-stone-400">{t("common.loading")}</div>
       ) : (
         <div className="space-y-4">
+          {/* Wake up time */}
+          <TimeField
+            icon={<Sunrise size={18} className="text-saffron-600" />}
+            label={t("record.wakeTime")}
+            value={draft.wakeTime}
+            presets={["04:30", "05:00", "05:30", "06:00"]}
+            onChange={(v) => setDraft((d) => ({ ...d, wakeTime: v }))}
+          />
+
           {/* Japa */}
           <div className="card">
             <div className="mb-3 flex items-center justify-between">
@@ -168,6 +177,41 @@ export default function RecordSadhana({
             }
           />
 
+          {/* Services done */}
+          <div className="card">
+            <label className="label flex items-center gap-2">
+              <HandHeart size={18} className="text-saffron-600" /> {t("record.services")}
+            </label>
+            <textarea
+              className="field min-h-[56px] resize-y"
+              placeholder={t("record.servicesPlaceholder")}
+              value={draft.services}
+              onChange={(e) => setDraft((d) => ({ ...d, services: e.target.value }))}
+            />
+          </div>
+
+          {/* School / college studies */}
+          <div className="card">
+            <label className="label flex items-center gap-2">
+              <GraduationCap size={18} className="text-saffron-600" /> {t("record.studies")}
+            </label>
+            <textarea
+              className="field min-h-[56px] resize-y"
+              placeholder={t("record.studiesPlaceholder")}
+              value={draft.studies}
+              onChange={(e) => setDraft((d) => ({ ...d, studies: e.target.value }))}
+            />
+          </div>
+
+          {/* Sleep time */}
+          <TimeField
+            icon={<Moon size={18} className="text-saffron-600" />}
+            label={t("record.sleepTime")}
+            value={draft.sleepTime}
+            presets={["21:00", "21:30", "22:00", "22:30"]}
+            onChange={(v) => setDraft((d) => ({ ...d, sleepTime: v }))}
+          />
+
           {/* Reflection */}
           <div className="card">
             <label className="label">{t("record.reflection")}</label>
@@ -212,6 +256,88 @@ export default function RecordSadhana({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** "05:30" → "5:30 AM". Returns "" for blank/invalid so callers show a placeholder. */
+function formatTime12(hhmm: string): string {
+  if (!hhmm) return "";
+  const [h, m] = hhmm.split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
+  const period = h < 12 ? "AM" : "PM";
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2, "0")} ${period}`;
+}
+
+/** Thumb-friendly time field: a big tappable display that opens the device's
+ *  native time picker, plus a row of common quick-pick presets. The native
+ *  <input type="time"> is overlaid invisibly so mobile gets its wheel picker;
+ *  showPicker() covers desktop where a click alone wouldn't open the dropdown. */
+function TimeField({
+  icon,
+  label,
+  value,
+  presets,
+  onChange,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  presets: string[];
+  onChange: (v: string) => void;
+}) {
+  const { t } = useLang();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function openPicker() {
+    const el = inputRef.current;
+    if (!el) return;
+    try {
+      el.showPicker?.();
+    } catch {
+      el.focus();
+    }
+  }
+
+  return (
+    <div className="card">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 font-semibold text-stone-800">
+          {icon} {label}
+        </span>
+        <div className="relative" onClick={openPicker}>
+          <div className="min-w-[6rem] rounded-xl bg-stone-100 px-4 py-2 text-center text-xl font-bold tabular-nums text-saffron-700">
+            {value ? (
+              formatTime12(value)
+            ) : (
+              <span className="text-base font-medium text-stone-400">{t("record.setTime")}</span>
+            )}
+          </div>
+          <input
+            ref={inputRef}
+            type="time"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            aria-label={label}
+          />
+        </div>
+      </div>
+      <div className="grid grid-cols-4 gap-2">
+        {presets.map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => onChange(p)}
+            className={`btn-ghost !py-2 text-sm ${
+              value === p ? "!bg-saffron-100 !text-saffron-700" : ""
+            }`}
+          >
+            {formatTime12(p)}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -19,6 +19,10 @@ export interface DailyRecord {
   user_id: string;
   record_date: string; // YYYY-MM-DD (local)
   rounds: number;
+  wake_time: string | null; // HH:MM local wall-clock
+  services: string | null;
+  studies: string | null;
+  sleep_time: string | null; // HH:MM local wall-clock
   reflection: string | null;
   created_at: string;
   updated_at: string;

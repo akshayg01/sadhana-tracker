@@ -9,13 +9,17 @@ export interface DayData {
 
 export interface DayDraft {
   rounds: number;
+  wakeTime: string;
+  services: string;
+  studies: string;
+  sleepTime: string;
   reflection: string;
   reading: { book_title: string; section?: string; minutes: number }[];
   hearing: { lecture_title: string; speaker?: string; source?: string; minutes: number }[];
 }
 
 export function emptyDraft(): DayDraft {
-  return { rounds: 0, reflection: "", reading: [], hearing: [] };
+  return { rounds: 0, wakeTime: "", services: "", studies: "", sleepTime: "", reflection: "", reading: [], hearing: [] };
 }
 
 /** Load a single day. A null record means "no entry saved yet" — distinct from
@@ -46,6 +50,10 @@ export function draftFromDay(day: DayData): DayDraft {
   if (!day.record) return emptyDraft();
   return {
     rounds: day.record.rounds,
+    wakeTime: day.record.wake_time ?? "",
+    services: day.record.services ?? "",
+    studies: day.record.studies ?? "",
+    sleepTime: day.record.sleep_time ?? "",
     reflection: day.record.reflection ?? "",
     reading: day.reading.map((r) => ({
       book_title: r.book_title,
@@ -72,6 +80,10 @@ export async function saveDay(userId: string, date: string, draft: DayDraft): Pr
         user_id: userId,
         record_date: date,
         rounds: draft.rounds,
+        wake_time: draft.wakeTime.trim() || null,
+        services: draft.services.trim() || null,
+        studies: draft.studies.trim() || null,
+        sleep_time: draft.sleepTime.trim() || null,
         reflection: draft.reflection.trim() || null,
         updated_at: new Date().toISOString(),
         synced_at: new Date().toISOString(),

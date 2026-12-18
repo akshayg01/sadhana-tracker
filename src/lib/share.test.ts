@@ -19,6 +19,10 @@ describe("normalizeWhatsapp", () => {
 describe("buildSadhanaMessage", () => {
   const draft = {
     rounds: 16,
+    wakeTime: "",
+    services: "",
+    studies: "",
+    sleepTime: "",
     reflection: "  Felt peaceful  ",
     reading: [
       { book_title: "Bhagavad-gita", minutes: 20 },

@@ -34,12 +34,22 @@ export function buildSadhanaMessage(name: string, date: string, draft: DayDraft)
     `*Sadhana report — ${name}*`,
     `📅 ${longDate(date)}`,
     "",
+  ];
+  const wake = draft.wakeTime.trim();
+  if (wake) lines.push(`🌅 Wake up: *${wake}*`);
+  lines.push(
     `🪷 Japa: *${draft.rounds} rounds*`,
     `📖 Reading: *${readMin} min*`,
     ...reading.map((r) => `   • ${r.book_title.trim()} — ${r.minutes} min`),
     `🎧 Hearing: *${hearMin} min*`,
-    ...hearing.map((h) => `   • ${h.lecture_title.trim()} — ${h.minutes} min`),
-  ];
+    ...hearing.map((h) => `   • ${h.lecture_title.trim()} — ${h.minutes} min`)
+  );
+  const services = draft.services.trim();
+  if (services) lines.push(`🙌 Services: ${services}`);
+  const studies = draft.studies.trim();
+  if (studies) lines.push(`📚 Studies: ${studies}`);
+  const sleep = draft.sleepTime.trim();
+  if (sleep) lines.push(`🌙 Sleep: *${sleep}*`);
   const reflection = draft.reflection.trim();
   if (reflection) lines.push("", `💭 ${reflection}`);
   return lines.join("\n");
