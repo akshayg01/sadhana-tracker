@@ -1,2 +1,7 @@
 date,day,project,task,details,est_hours,deliverable,status
-2026-11-30,Monday,Sadhana Tracker,Minor changes,"A few minor changes pending — do as soon as possible.",0.5,"Changes shipped",planned
+2026-11-30,Monday,Sadhana Tracker,Minor changes,A few minor changes pending — do as soon as possible.,0.5,Changes shipped,done
+2026-12-18,Friday,Sadhana Tracker,Android app live on Play internal testing,"Reminders, Bengali, wake/sleep tracking. Testers WhatsApp group created.",0,Internal testing release,done
+2026-12-21,Monday,Sadhana Tracker,Set up the Play closed test,"Create a closed testing track and promote the internal build. Add the testers Google Group (docs mention sadhana-tracker-testers) as the tester list; let anyone with the link join it. Joining WhatsApp alone does not give access. Pin two links in WhatsApp: (1) join the Google Group, (2) the Play opt-in link. If the Play account is a personal one created after 13-Nov-2023, production needs 12 testers opted in for 14 days in a row: check what Play Console asks for.",1.25,Closed test live; two links pinned,planned
+2026-12-23,Wednesday,Sadhana Tracker,Reach 12 opted-in testers (aim for 18),Extra people cover dropouts. The 14 days count only while 12 stay opted in. Write down the day the 12th joins.,0.25,12+ opted in; start date noted,planned
+2026-12-26,Saturday,Sadhana Tracker,Collect the first tester feedback,"Ask three questions in WhatsApp: did the reminder ring, did sign-in work, what confused you? Keep the replies: Play asks how testers used the app.",0.25,Feedback list,planned
+2027-01-07,Thursday,Sadhana Tracker,Apply for production access,Earliest date if 12 testers are in by 23-Dec. Move it if the 12th joins later.,0.5,Application sent,planned
