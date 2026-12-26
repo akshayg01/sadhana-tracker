@@ -44,6 +44,32 @@ describe("resolveTarget", () => {
   });
 });
 
+describe("resolveTarget with a group target", () => {
+  const group: Target = {
+    id: "g1", user_id: null, group_id: "g", japa_rounds: 8, reading_minutes: 15, hearing_minutes: null,
+    effective_from: "2026-02-01",
+  };
+  const base = { ...recommended, reading_minutes: 30, hearing_minutes: 30 };
+
+  it("defaults to 16 / 30 / 30", () => {
+    expect(resolveTarget("2026-02-01", [])).toEqual({ japa_rounds: 16, reading_minutes: 30, hearing_minutes: 30 });
+  });
+  it("overrides the recommended target from its date, value by value", () => {
+    expect(resolveTarget("2026-01-31", [base, group]).japa_rounds).toBe(16);
+    expect(resolveTarget("2026-02-01", [base, group])).toEqual({ japa_rounds: 8, reading_minutes: 15, hearing_minutes: 30 });
+  });
+  it("gives way to a personal target", () => {
+    const personal = { ...base, id: "p", user_id: "u", japa_rounds: 25 };
+    expect(resolveTarget("2026-02-02", [group, personal, base]).japa_rounds).toBe(25);
+  });
+  it("uses the last one saved when two start on the same day", () => {
+    const first = { ...base, created_at: "2026-01-01T01:00:00Z", japa_rounds: 10 };
+    const second = { ...base, created_at: "2026-01-01T02:00:00Z", japa_rounds: 12 };
+    expect(resolveTarget("2026-01-02", [second, first]).japa_rounds).toBe(12);
+    expect(resolveTarget("2026-01-02", [first, second]).japa_rounds).toBe(12);
+  });
+});
+
 describe("metJapaTarget", () => {
   it("meets at or above target", () => {
     expect(metJapaTarget(16, 16)).toBe(true);

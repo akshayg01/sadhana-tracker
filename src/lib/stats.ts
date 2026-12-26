@@ -9,32 +9,44 @@ export interface DayTotals {
   hearing_minutes: number;
 }
 
-export const DEFAULT_TARGET: Omit<Target, "id" | "user_id" | "effective_from"> = {
+export interface TargetValues {
+  japa_rounds: number;
+  reading_minutes: number;
+  hearing_minutes: number;
+}
+
+export const DEFAULT_TARGET: TargetValues = {
   japa_rounds: 16,
-  reading_minutes: 0,
-  hearing_minutes: 0,
+  reading_minutes: 30,
+  hearing_minutes: 30,
 };
 
 /**
- * Effective target on `date`: the latest personal target with
- * effective_from <= date, else the latest recommended (user_id null) one, else
- * the built-in default. Historical dates resolve against what was active THEN —
- * never silently recalculated with a newer target.
+ * Effective target on `date`: personal → group → recommended → built-in default,
+ * using the latest row of each kind with effective_from <= date. Historical dates
+ * resolve against what was active THEN — never silently recalculated with a newer
+ * target.
  */
-export function resolveTarget(date: string, targets: Target[]) {
-  const applicable = (scope: (t: Target) => boolean) =>
+export function resolveTarget(date: string, targets: Target[]): TargetValues {
+  // Newest first; two rows for the same day → the one saved last wins.
+  const order = (t: Target) => `${t.effective_from} ${t.created_at ?? ""}`;
+  const latest = (scope: (t: Target) => boolean) =>
     targets
       .filter((t) => scope(t) && t.effective_from <= date)
-      .sort((a, b) => (a.effective_from < b.effective_from ? 1 : -1))[0];
+      .sort((a, b) => order(b).localeCompare(order(a)))[0];
 
-  const personal = applicable((t) => t.user_id !== null);
-  const recommended = applicable((t) => t.user_id === null);
-  const chosen = personal ?? recommended;
+  const layers = [
+    latest((t) => t.user_id !== null),
+    latest((t) => t.user_id === null && !!t.group_id),
+    latest((t) => t.user_id === null && !t.group_id),
+  ];
+  const pick = (k: keyof TargetValues) =>
+    layers.map((l) => l?.[k]).find((v) => typeof v === "number") ?? DEFAULT_TARGET[k];
 
   return {
-    japa_rounds: chosen?.japa_rounds ?? DEFAULT_TARGET.japa_rounds,
-    reading_minutes: chosen?.reading_minutes ?? DEFAULT_TARGET.reading_minutes,
-    hearing_minutes: chosen?.hearing_minutes ?? DEFAULT_TARGET.hearing_minutes,
+    japa_rounds: pick("japa_rounds"),
+    reading_minutes: pick("reading_minutes"),
+    hearing_minutes: pick("hearing_minutes"),
   };
 }
 

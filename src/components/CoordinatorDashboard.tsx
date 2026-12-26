@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Users } from "lucide-react";
 import { addDays, localDateKey } from "../lib/date";
 import { supabase } from "../lib/supabase";
+import { fetchGroupTargets } from "../lib/progress";
 import { type DayTotals, metJapaTarget, resolveTarget, summarizeDays, weekDays, weekStart } from "../lib/stats";
 import type { Profile, Target } from "../lib/types";
 
@@ -75,7 +76,7 @@ export default function CoordinatorDashboard({ userId, isAdmin }: { userId: stri
       return;
     }
 
-    const [{ data: totals }, { data: tgts }] = await Promise.all([
+    const [{ data: totals }, { data: tgts }, groupTargets] = await Promise.all([
       supabase
         .from("daily_totals")
         .select("user_id, record_date, rounds, reading_minutes, hearing_minutes")
@@ -83,6 +84,10 @@ export default function CoordinatorDashboard({ userId, isAdmin }: { userId: stri
         .gte("record_date", start)
         .lte("record_date", end),
       supabase.from("targets").select("*").or(`user_id.in.(${ids.join(",")}),user_id.is.null`),
+      fetchGroupTargets(groupId).catch((e) => {
+        console.warn("Could not load group targets", e);
+        return [] as Target[];
+      }),
     ]);
 
     const recommended = ((tgts ?? []) as Target[]).filter((t) => t.user_id === null);
@@ -98,7 +103,7 @@ export default function CoordinatorDashboard({ userId, isAdmin }: { userId: stri
 
     const built: Row[] = profiles.map((p) => {
       const byDate = totalsByUser.get(p.user_id) ?? new Map();
-      const targets = [...recommended, ...(personalByUser.get(p.user_id) ?? [])];
+      const targets = [...recommended, ...groupTargets, ...(personalByUser.get(p.user_id) ?? [])];
       return { profile: p, byDate, targets, summary: summarizeDays(week, byDate, targets) };
     });
 

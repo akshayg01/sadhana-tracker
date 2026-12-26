@@ -21,12 +21,22 @@ export async function fetchTotals(
   return map;
 }
 
-/** A user's targets plus the congregation-recommended ones (user_id null). */
-export async function fetchTargets(userId: string): Promise<Target[]> {
-  const { data, error } = await supabase
-    .from("targets")
-    .select("*")
-    .or(`user_id.eq.${userId},user_id.is.null`);
+/** Targets that can apply to a user: their own, their group's (group_id set) and
+ *  the congregation-recommended ones. Pass a null userId to leave out personal ones. */
+export async function fetchTargets(userId: string | null, groupId: string | null): Promise<Target[]> {
+  const base = supabase.from("targets").select("*");
+  const [own, group] = await Promise.all([
+    userId ? base.or(`user_id.eq.${userId},user_id.is.null`) : base.is("user_id", null),
+    fetchGroupTargets(groupId),
+  ]);
+  if (own.error) throw own.error;
+  return [...((own.data ?? []) as Target[]), ...group];
+}
+
+/** A group's own targets. */
+export async function fetchGroupTargets(groupId: string | null): Promise<Target[]> {
+  if (!groupId) return [];
+  const { data, error } = await supabase.from("group_targets").select("*").eq("group_id", groupId);
   if (error) throw error;
-  return (data ?? []) as Target[];
+  return (data ?? []).map((row) => ({ ...row, user_id: null }) as Target);
 }

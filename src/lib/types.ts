@@ -54,9 +54,12 @@ export interface HearingSession {
 
 export interface Target {
   id: string;
-  user_id: string | null; // null = congregation-recommended
-  japa_rounds: number;
-  reading_minutes: number;
-  hearing_minutes: number;
+  user_id: string | null; // null = congregation-recommended, or a group's (group_id set)
+  group_id?: string | null; // set on group_targets rows only
+  // null (group rows only) = follow the recommended value
+  japa_rounds: number | null;
+  reading_minutes: number | null;
+  hearing_minutes: number | null;
   effective_from: string;
+  created_at?: string;
 }

@@ -50,6 +50,13 @@ sync come later.
 - **Recording**: `src/components/RecordSadhana.tsx` is the core screen. Pure-ish
   data layer in `src/lib/records.ts` (`loadDay` / `saveDay` / draft helpers).
   Sessions are rewritten wholesale (delete + insert) on save — only a few per day.
+- **Targets**: resolved per value in `resolveTarget` as personal → group
+  (`group_targets`, migration `009`) → recommended → 16/30/30. Never put group rows in
+  `targets`: released apps read every `user_id NULL` row there as congregation-wide.
+  Streaks and "days met" count japa rounds only.
+- **Pending in reminders** (`src/lib/dayStatus.ts`): today's target + progress is kept
+  in localStorage and turned into the notification text. Android fixes that text when
+  scheduling, so `nativeReminders()` plans today separately from the other days.
 - **Daily-form items** (`src/lib/recordFields.ts`, `FieldSettings.tsx`): which items the
   record screen asks for. Resolved app default → `groups.record_fields` →
   `profiles.record_fields` (migration `008`); both store only differences. A hidden

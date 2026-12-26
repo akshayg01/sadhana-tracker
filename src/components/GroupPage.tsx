@@ -12,6 +12,7 @@ import { normalizeWhatsapp } from "../lib/share";
 import { DEFAULT_FIELDS, type FieldOverrides } from "../lib/recordFields";
 import { useLang } from "../hooks/useLang";
 import FieldSettings from "./FieldSettings";
+import GroupTargetEditor from "./GroupTargetEditor";
 import { LogoMark } from "./Logo";
 
 export default function GroupPage({
@@ -219,6 +220,10 @@ function Editor({ group, onSaved }: { group: GroupRow; onSaved: () => void }) {
         </button>
       </div>
       {invalid && <p className="mt-1 text-xs text-red-600">Enter a 10-digit mobile number or include the country code.</p>}
+
+      <div className="mt-5 border-t border-saffron-200 pt-4">
+        <GroupTargetEditor groupId={group.id} onSaved={onSaved} />
+      </div>
 
       <div className="mt-5 border-t border-saffron-200 pt-4">
         <div className="text-sm font-semibold text-stone-700">{t("fields.groupTitle")}</div>

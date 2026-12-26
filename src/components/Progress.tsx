@@ -19,10 +19,12 @@ const WEEKDAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 
 export default function Progress({
   userId,
+  groupId,
   name,
   reportTo,
 }: {
   userId: string;
+  groupId: string | null;
   name: string;
   reportTo: string | null;
 }) {
@@ -37,7 +39,7 @@ export default function Progress({
     let active = true;
     setLoading(true);
     const from = addDays(today, -400);
-    Promise.all([fetchTotals(userId, from, today), fetchTargets(userId)])
+    Promise.all([fetchTotals(userId, from, today), fetchTargets(userId, groupId)])
       .then(([t, tg]) => {
         if (active) {
           setTotals(t);
@@ -49,7 +51,7 @@ export default function Progress({
     return () => {
       active = false;
     };
-  }, [userId, today]);
+  }, [userId, groupId, today]);
 
   const streaks = useMemo(() => computeStreaks(totals, targets, today), [totals, targets, today]);
   const week = useMemo(() => weekDays(today), [today]);
@@ -164,6 +166,12 @@ function Mini({ icon, value, label }: { icon: React.ReactNode; value: React.Reac
   );
 }
 
+/** "✓" when met, "/ 30m" when not, nothing without a target. */
+function minuteMark(done: number, target: number): string {
+  if (target <= 0) return "";
+  return done >= target ? "✓" : `/ ${target}m`;
+}
+
 function DayDetail({ day, target }: { day: DayTotals; target: ReturnType<typeof resolveTarget> }) {
   const met = metJapaTarget(day.rounds, target.japa_rounds);
   return (
@@ -176,11 +184,15 @@ function DayDetail({ day, target }: { day: DayTotals; target: ReturnType<typeof 
       </div>
       <div>
         <div className="text-xl font-bold text-stone-800">{day.reading_minutes}m</div>
-        <div className="text-xs text-stone-400">reading</div>
+        <div className={`text-xs ${target.reading_minutes > 0 && day.reading_minutes >= target.reading_minutes ? "text-emerald-600" : "text-stone-400"}`}>
+          reading {minuteMark(day.reading_minutes, target.reading_minutes)}
+        </div>
       </div>
       <div>
         <div className="text-xl font-bold text-stone-800">{day.hearing_minutes}m</div>
-        <div className="text-xs text-stone-400">hearing</div>
+        <div className={`text-xs ${target.hearing_minutes > 0 && day.hearing_minutes >= target.hearing_minutes ? "text-emerald-600" : "text-stone-400"}`}>
+          hearing {minuteMark(day.hearing_minutes, target.hearing_minutes)}
+        </div>
       </div>
     </div>
   );

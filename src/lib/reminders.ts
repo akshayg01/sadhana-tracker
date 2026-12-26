@@ -11,10 +11,14 @@
 // Settings live on-device (localStorage) because the eventual native alarm also
 // reads on-device schedule, so there's nothing to sync to the server yet.
 
+import type { ReminderBodies } from "./dayStatus";
+
 export interface Reminder {
   enabled: boolean;
   time: string; // "HH:MM" 24h, local
 }
+
+export type ReminderKey = "morning" | "eveningFirst" | "eveningSecond";
 
 export interface ReminderSettings {
   morning: Reminder;
@@ -89,8 +93,8 @@ export function playSound(soundId: string): HTMLAudioElement | null {
 }
 
 /** All enabled reminders, in {label, time} form. */
-export function enabledReminders(s: ReminderSettings): { key: keyof ReminderSettings; label: string; time: string }[] {
-  const out: { key: keyof ReminderSettings; label: string; time: string }[] = [];
+export function enabledReminders(s: ReminderSettings): { key: ReminderKey; label: string; time: string }[] {
+  const out: { key: ReminderKey; label: string; time: string }[] = [];
   if (s.morning.enabled) out.push({ key: "morning", label: "Morning sadhana", time: s.morning.time });
   if (s.eveningFirst.enabled) out.push({ key: "eveningFirst", label: "Fill your sadhana card", time: s.eveningFirst.time });
   if (s.eveningSecond.enabled) out.push({ key: "eveningSecond", label: "Last reminder — sadhana card", time: s.eveningSecond.time });
@@ -119,14 +123,49 @@ export const NATIVE_IDS = { morning: 101, eveningFirst: 102, eveningSecond: 103 
 export interface NativeReminder {
   id: number;
   title: string;
-  hour: number;
-  minute: number;
+  body: string;
+  schedule: { on: { weekday?: number; hour: number; minute: number } } | { at: Date };
 }
 
-/** The daily repeating reminders to schedule natively for these settings. */
-export function nativeReminders(s: ReminderSettings): NativeReminder[] {
-  return enabledReminders(s).map((r) => {
+/** Text for a reminder: the target in the morning, what's pending in the evening. */
+export function bodyFor(key: ReminderKey, bodies: ReminderBodies, isToday: boolean): string {
+  if (key === "morning") return bodies.target;
+  return (isToday ? bodies.today : null) ?? bodies.nothingDone;
+}
+
+const WEEKS_AHEAD = 4;
+
+/** Every id nativeReminders() can use, so a re-sync can cancel the previous plan. */
+export const ALL_NATIVE_IDS: number[] = Object.values(NATIVE_IDS).flatMap((id) => [
+  id,
+  ...Array.from({ length: 7 }, (_, i) => id * 10 + i + 1),
+  ...Array.from({ length: WEEKS_AHEAD + 1 }, (_, i) => id * 100 + i),
+]);
+
+/** The notifications to schedule natively. Android fixes a notification's text when
+ *  it's scheduled, so a plain daily repeat can't have a different text just today.
+ *  When today needs its own text and the reminder is still to come:
+ *    • the other six weekdays repeat weekly with the normal text
+ *    • today gets a one-off with the pending items
+ *    • today's weekday gets one-offs for the next weeks, as a repeat would also ring
+ *      today. The next time the app opens, the plan is rebuilt. */
+export function nativeReminders(s: ReminderSettings, bodies: ReminderBodies, now = new Date()): NativeReminder[] {
+  return enabledReminders(s).flatMap((r): NativeReminder[] => {
     const [hour, minute] = r.time.split(":").map(Number);
-    return { id: NATIVE_IDS[r.key as keyof typeof NATIVE_IDS], title: r.label, hour, minute };
+    const id = NATIVE_IDS[r.key];
+    const normal = { title: r.label, body: bodyFor(r.key, bodies, false) };
+    const todayBody = bodyFor(r.key, bodies, true);
+    const at = (days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour, minute);
+
+    if (todayBody === normal.body || at(0) <= now) {
+      return [{ id, ...normal, schedule: { on: { hour, minute } } }];
+    }
+    const today = now.getDay() + 1; // 1 = Sunday, as Android and Capacitor count
+    const out: NativeReminder[] = [{ id: id * 100, title: r.label, body: todayBody, schedule: { at: at(0) } }];
+    for (let w = 1; w <= WEEKS_AHEAD; w++) out.push({ id: id * 100 + w, ...normal, schedule: { at: at(7 * w) } });
+    for (let weekday = 1; weekday <= 7; weekday++) {
+      if (weekday !== today) out.push({ id: id * 10 + weekday, ...normal, schedule: { on: { weekday, hour, minute } } });
+    }
+    return out;
   });
 }

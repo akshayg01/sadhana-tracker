@@ -3,10 +3,12 @@
 // Prabhupada's voice by default — even when the app is closed or the phone locked.
 // Reads the same on-device settings as the web scheduler (src/lib/reminders.ts).
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { loadDayStatus, reminderBodies } from "./dayStatus";
+import { getLang } from "./i18n";
 import {
+  ALL_NATIVE_IDS,
   channelIdFor,
   loadSettings,
-  NATIVE_IDS,
   nativeReminders,
   rawSoundName,
   SOUNDS,
@@ -63,27 +65,35 @@ async function ensureChannels() {
   channelsReady = true;
 }
 
-/** Cancel and re-schedule all reminders from the saved settings. */
-export async function syncNativeReminders(): Promise<void> {
+let queue: Promise<void> = Promise.resolve();
+
+/** Cancel and re-schedule all reminders from the saved settings and day status.
+ *  Runs one at a time: overlapping runs could leave two plans active. */
+export function syncNativeReminders(): Promise<void> {
+  const run = queue.then(rescheduleAll);
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function rescheduleAll(): Promise<void> {
   if ((await checkNativePermission()) !== "granted") return;
   await ensureChannels();
 
-  await LocalNotifications.cancel({
-    notifications: Object.values(NATIVE_IDS).map((id) => ({ id })),
-  });
+  await LocalNotifications.cancel({ notifications: ALL_NATIVE_IDS.map((id) => ({ id })) });
 
   const settings = loadSettings();
-  const list = nativeReminders(settings);
+  const list = nativeReminders(settings, reminderBodies(loadDayStatus(), getLang()));
   if (list.length === 0) return;
 
   await LocalNotifications.schedule({
     notifications: list.map((r) => ({
       id: r.id,
       title: r.title + " 🙏",
-      body: "Hare Krishna — tap to record today's japa, reading and hearing.",
+      body: r.body,
+      largeBody: r.body, // lets a long list wrap instead of being cut off
       channelId: channelIdFor(settings.sound),
       sound: rawSoundName(settings.sound),
-      schedule: { on: { hour: r.hour, minute: r.minute }, allowWhileIdle: true },
+      schedule: { ...r.schedule, allowWhileIdle: true },
       extra: { route: "record" },
     })),
   });

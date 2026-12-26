@@ -10,6 +10,10 @@ import {
   readingMinutes,
   saveDay,
 } from "../lib/records";
+import { targetForForm } from "../lib/dayStatus";
+import { resolveTarget } from "../lib/stats";
+import type { Target } from "../lib/types";
+import TargetProgress from "./TargetProgress";
 import { visibleForDay, type FieldVisibility } from "../lib/recordFields";
 import { buildSadhanaMessage, whatsappUrl } from "../lib/share";
 import { useLang } from "../hooks/useLang";
@@ -19,11 +23,15 @@ export default function RecordSadhana({
   name,
   reportTo,
   fields,
+  targets,
+  onSaved,
 }: {
   userId: string;
   name: string;
   reportTo: string | null;
   fields: FieldVisibility;
+  targets: Target[] | null; // null while loading
+  onSaved: () => void;
 }) {
   const [date, setDate] = useState(localDateKey());
   const [draft, setDraft] = useState<DayDraft>(emptyDraft());
@@ -60,6 +68,7 @@ export default function RecordSadhana({
       await saveDay(userId, date, draft);
       setSavedAt(Date.now());
       setSavedSnapshot(JSON.stringify(draft));
+      onSaved();
     } catch (e) {
       alert(t("record.saveError"));
       console.error(e);
@@ -72,6 +81,10 @@ export default function RecordSadhana({
   const canShare = savedSnapshot !== null && savedSnapshot === JSON.stringify(draft);
   // Based on what's saved, not the live draft, so clearing a field doesn't make it vanish.
   const show = visibleForDay(fields, savedSnapshot ? (JSON.parse(savedSnapshot) as DayDraft) : null);
+  // The target that applied on this date, for the items on the form.
+  const target = targets && targetForForm(resolveTarget(date, targets), show);
+  const minutesLabel = (n: number, goal: number | undefined) =>
+    goal ? t("target.ofMinutes", { n, target: goal }) : t("record.minUnit", { n });
   const message = buildSadhanaMessage(name, date, draft, show);
 
   async function copyMessage() {
@@ -118,6 +131,17 @@ export default function RecordSadhana({
         <div className="py-20 text-center text-stone-400">{t("common.loading")}</div>
       ) : (
         <div className="space-y-4">
+          {target && (
+            <TargetProgress
+              target={target}
+              done={{
+                japa_rounds: draft.rounds,
+                reading_minutes: readingMinutes(draft),
+                hearing_minutes: hearingMinutes(draft),
+              }}
+            />
+          )}
+
           {/* Wake up time */}
           {show.wake && (
             <TimeField
@@ -133,7 +157,12 @@ export default function RecordSadhana({
           <div className="card">
             <div className="mb-3 flex items-center justify-between">
               <span className="font-semibold text-stone-800">🪷 {t("record.japaRounds")}</span>
-              <span className="text-2xl font-bold tabular-nums text-saffron-700">{draft.rounds}</span>
+              <span className="text-2xl font-bold tabular-nums text-saffron-700">
+                {draft.rounds}
+                {!!target?.japa_rounds && (
+                  <span className="text-base font-medium text-stone-400"> / {target.japa_rounds}</span>
+                )}
+              </span>
             </div>
             <div className="flex items-center gap-3">
               <button className="btn-ghost h-14 flex-1" onClick={() => setRounds(draft.rounds - 1)}>
@@ -169,7 +198,7 @@ export default function RecordSadhana({
               icon={<BookOpen size={18} className="text-saffron-600" />}
               title={t("record.reading")}
               addLabel={t("record.addReading")}
-              totalLabel={t("record.minUnit", { n: readingMinutes(draft) })}
+              totalLabel={minutesLabel(readingMinutes(draft), target?.reading_minutes)}
               rows={draft.reading.map((r) => ({ name: r.book_title, minutes: r.minutes }))}
               placeholder={t("record.bookTitle")}
               onChange={(rows) =>
@@ -187,7 +216,7 @@ export default function RecordSadhana({
               icon={<Headphones size={18} className="text-saffron-600" />}
               title={t("record.hearing")}
               addLabel={t("record.addHearing")}
-              totalLabel={t("record.minUnit", { n: hearingMinutes(draft) })}
+              totalLabel={minutesLabel(hearingMinutes(draft), target?.hearing_minutes)}
               rows={draft.hearing.map((h) => ({ name: h.lecture_title, minutes: h.minutes }))}
               placeholder={t("record.lectureTitle")}
               onChange={(rows) =>

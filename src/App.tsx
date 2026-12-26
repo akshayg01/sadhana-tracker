@@ -3,6 +3,8 @@ import { useSession } from "./hooks/useSession";
 import { useProfile } from "./hooks/useProfile";
 import { useGroup } from "./hooks/useGroup";
 import { useReminders } from "./hooks/useReminders";
+import { useTargets } from "./hooks/useTargets";
+import { useDayStatus } from "./hooks/useDayStatus";
 import { useLang } from "./hooks/useLang";
 import { useHashSegments } from "./lib/hashRoute";
 import { resolveFields } from "./lib/recordFields";
@@ -35,6 +37,8 @@ export default function App() {
   // Daily-form items: app defaults → group's defaults → the devotee's own choices.
   const groupFields = resolveFields(group?.record_fields);
   const fields = resolveFields(groupFields, profile?.record_fields);
+  const { targets, reload: reloadTargets } = useTargets(userId, profile ? profile.group_id : undefined);
+  const refreshDayStatus = useDayStatus(userId, targets, fields);
 
   if (loading) {
     return (
@@ -106,11 +110,23 @@ export default function App() {
         {(page === "record" || page === "progress" || page === "journey") && (
           <CoverBanner groupCoverUrl={group?.cover_url ?? null} />
         )}
-        {page === "record" && <RecordSadhana userId={userId} name={name} reportTo={reportTo} fields={fields} />}
-        {page === "progress" && <Progress userId={userId} name={name} reportTo={reportTo} />}
+        {page === "record" && (
+          <RecordSadhana
+            userId={userId}
+            name={name}
+            reportTo={reportTo}
+            fields={fields}
+            targets={targets}
+            onSaved={refreshDayStatus}
+          />
+        )}
+        {page === "progress" && <Progress userId={userId} groupId={profile?.group_id ?? null} name={name} reportTo={reportTo} />}
         {page === "journey" && <BookJourney userId={userId} />}
         {page === "group" && (
-          <GroupPage groupId={profile?.group_id ?? null} canEdit={isCoordinator} onChanged={reloadGroup} />
+          <GroupPage groupId={profile?.group_id ?? null} canEdit={isCoordinator} onChanged={() => {
+              reloadGroup();
+              reloadTargets();
+            }} />
         )}
         {page === "coordinator" && isCoordinator && <CoordinatorDashboard userId={userId} isAdmin={!!isAdmin} />}
         {page === "admin" && isAdmin && <AdminPanel userId={userId} />}

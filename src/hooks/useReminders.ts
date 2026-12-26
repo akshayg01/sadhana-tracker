@@ -1,5 +1,7 @@
 import { useEffect } from "react";
-import { enabledReminders, loadSettings, playSound } from "../lib/reminders";
+import { loadDayStatus, reminderBodies } from "../lib/dayStatus";
+import { getLang } from "../lib/i18n";
+import { bodyFor, enabledReminders, loadSettings, playSound, type ReminderKey } from "../lib/reminders";
 import { isNative } from "../lib/platform";
 import {
   checkNativePermission,
@@ -35,18 +37,23 @@ export function useReminders(active: boolean) {
         sync();
       })();
       window.addEventListener("reminders-changed", sync);
-      return () => window.removeEventListener("reminders-changed", sync);
+      window.addEventListener("lang-changed", sync); // the text is fixed when scheduled
+      return () => {
+        window.removeEventListener("reminders-changed", sync);
+        window.removeEventListener("lang-changed", sync);
+      };
     }
 
     let timers: ReturnType<typeof setTimeout>[] = [];
 
-    async function notify(title: string) {
+    async function notify(key: ReminderKey, title: string) {
+      const body = bodyFor(key, reminderBodies(loadDayStatus(), getLang()), true);
       playSound(loadSettings().sound);
       try {
         if ("serviceWorker" in navigator) {
           const reg = await navigator.serviceWorker.ready;
           await reg.showNotification(title, {
-            body: "Open Sadhana Tracker to record your day. Hare Krishna 🙏",
+            body,
             icon: "/icon-192.png",
             badge: "/favicon-32.png",
             tag: "sadhana-reminder",
@@ -57,7 +64,7 @@ export function useReminders(active: boolean) {
         /* fall through to Notification constructor */
       }
       if ("Notification" in window && Notification.permission === "granted") {
-        new Notification(title, { icon: "/icon-192.png" });
+        new Notification(title, { body, icon: "/icon-192.png" });
       }
     }
 
@@ -75,7 +82,7 @@ export function useReminders(active: boolean) {
       timers = [];
       for (const r of enabledReminders(loadSettings())) {
         const fire = () => {
-          void notify(r.label);
+          void notify(r.key, r.label);
           // Re-arm for the next day.
           timers.push(setTimeout(fire, 24 * 60 * 60 * 1000));
         };
