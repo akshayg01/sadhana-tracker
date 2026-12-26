@@ -7,6 +7,8 @@ export interface GroupRow {
   name: string;
   cover_url: string | null;
   report_whatsapp: string | null;
+  /** The group every new devotee starts in. Absent before migration 011. */
+  is_default?: boolean;
   /** Daily-form defaults for this group. Absent before migration 008. */
   record_fields?: FieldOverrides;
 }
@@ -68,8 +70,63 @@ export async function saveGroupTarget(groupId: string, date: string, values: Tar
 
 export async function updateGroup(
   groupId: string,
-  patch: Partial<Pick<GroupRow, "cover_url" | "report_whatsapp" | "record_fields">>
+  patch: Partial<Pick<GroupRow, "name" | "cover_url" | "report_whatsapp" | "record_fields">>
 ): Promise<void> {
   const { error } = await supabase.from("groups").update(patch).eq("id", groupId);
+  if (error) throw error;
+}
+
+// ── Join requests (migration 011) ───────────────────────────────────────────
+
+export interface JoinRequest {
+  id: string;
+  group_id: string;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+}
+
+/** A request a coordinator/admin can decide, with names for display. */
+export interface PendingJoin {
+  id: string;
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  current_group: string | null;
+  group_id: string;
+  group_name: string;
+  created_at: string;
+}
+
+/** The signed-in devotee's open request, if any. */
+export async function fetchMyPendingJoin(userId: string): Promise<JoinRequest | null> {
+  const { data } = await supabase
+    .from("group_join_requests")
+    .select("id, group_id, status, created_at")
+    .eq("user_id", userId)
+    .eq("status", "pending")
+    .maybeSingle();
+  return (data as JoinRequest | null) ?? null;
+}
+
+/** Ask to join a group; replaces any open request. */
+export async function requestGroupJoin(groupId: string): Promise<void> {
+  const { error } = await supabase.rpc("request_group_join", { gid: groupId });
+  if (error) throw error;
+}
+
+export async function cancelGroupJoin(requestId: string): Promise<void> {
+  const { error } = await supabase.from("group_join_requests").delete().eq("id", requestId);
+  if (error) throw error;
+}
+
+/** Requests the caller may approve: their groups' (coordinator) or all (admin). */
+export async function fetchPendingJoins(): Promise<PendingJoin[]> {
+  const { data, error } = await supabase.rpc("pending_group_joins");
+  if (error) throw error;
+  return (data as PendingJoin[] | null) ?? [];
+}
+
+export async function decideGroupJoin(requestId: string, approve: boolean): Promise<void> {
+  const { error } = await supabase.rpc("decide_group_join", { rid: requestId, approve });
   if (error) throw error;
 }

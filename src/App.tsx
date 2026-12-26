@@ -123,7 +123,7 @@ export default function App() {
         {page === "progress" && <Progress userId={userId} groupId={profile?.group_id ?? null} name={name} reportTo={reportTo} />}
         {page === "journey" && <BookJourney userId={userId} />}
         {page === "group" && (
-          <GroupPage groupId={profile?.group_id ?? null} canEdit={isCoordinator} onChanged={() => {
+          <GroupPage userId={userId} groupId={profile?.group_id ?? null} canEdit={isCoordinator} onChanged={() => {
               reloadGroup();
               reloadTargets();
             }} />

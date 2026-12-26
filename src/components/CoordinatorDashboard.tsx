@@ -5,6 +5,8 @@ import { supabase } from "../lib/supabase";
 import { fetchGroupTargets } from "../lib/progress";
 import { type DayTotals, metJapaTarget, resolveTarget, summarizeDays, weekDays, weekStart } from "../lib/stats";
 import type { Profile, Target } from "../lib/types";
+import { classifyPeriod, type Insight, type Standing } from "../lib/insights";
+import JoinRequests from "./JoinRequests";
 
 interface Group {
   id: string;
@@ -16,7 +18,17 @@ interface Row {
   byDate: Map<string, DayTotals>;
   targets: Target[];
   summary: ReturnType<typeof summarizeDays>;
+  insight: Insight;
 }
+
+const STANDING: Record<Standing, { label: string; emoji: string; chip: string; tile: string }> = {
+  exemplary: { label: "Exemplary", emoji: "⭐", chip: "bg-amber-100 text-amber-800", tile: "bg-amber-50 ring-amber-200 text-amber-900" },
+  good: { label: "Doing well", emoji: "👍", chip: "bg-emerald-50 text-emerald-700", tile: "bg-emerald-50 ring-emerald-200 text-emerald-900" },
+  steady: { label: "Steady", emoji: "", chip: "bg-stone-100 text-stone-500", tile: "bg-white ring-stone-200 text-stone-700" },
+  attention: { label: "Needs attention", emoji: "⚠️", chip: "bg-red-50 text-red-700", tile: "bg-red-50 ring-red-200 text-red-900" },
+};
+// Most urgent first, then the best — the middle matters least at a glance.
+const ORDER: Standing[] = ["attention", "exemplary", "good", "steady"];
 
 export default function CoordinatorDashboard({ userId, isAdmin }: { userId: string; isAdmin: boolean }) {
   const [groups, setGroups] = useState<Group[]>([]);
@@ -25,6 +37,8 @@ export default function CoordinatorDashboard({ userId, isAdmin }: { userId: stri
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Standing | null>(null);
+  const [joinsVersion, setJoinsVersion] = useState(0);
 
   const week = useMemo(() => weekDays(anchor), [anchor]);
   const start = week[0];
@@ -104,23 +118,37 @@ export default function CoordinatorDashboard({ userId, isAdmin }: { userId: stri
     const built: Row[] = profiles.map((p) => {
       const byDate = totalsByUser.get(p.user_id) ?? new Map();
       const targets = [...recommended, ...groupTargets, ...(personalByUser.get(p.user_id) ?? [])];
-      return { profile: p, byDate, targets, summary: summarizeDays(week, byDate, targets) };
+      return {
+        profile: p,
+        byDate,
+        targets,
+        summary: summarizeDays(week, byDate, targets),
+        insight: classifyPeriod(week, byDate, targets, localDateKey()),
+      };
     });
+    built.sort(
+      (a, b) =>
+        ORDER.indexOf(a.insight.standing) - ORDER.indexOf(b.insight.standing) ||
+        b.summary.daysMet - a.summary.daysMet ||
+        (a.profile.full_name ?? "").localeCompare(b.profile.full_name ?? "")
+    );
 
     setRows(built);
     setLoading(false);
-  }, [groupId, start, end, week]);
+  }, [groupId, start, end, week, joinsVersion]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   function exportCsv() {
-    const header = ["Devotee", "Devotee ID", "Days recorded", "Days met", "Total rounds", "Reading min", "Hearing min"];
+    const header = ["Devotee", "Devotee ID", "Standing", "Reason", "Days recorded", "Days met", "Total rounds", "Reading min", "Hearing min"];
     const lines = rows.map((r) =>
       [
         r.profile.full_name ?? "",
         r.profile.devotee_id ?? "",
+        STANDING[r.insight.standing].label,
+        r.insight.reason,
         r.summary.daysRecorded,
         r.summary.daysMet,
         r.summary.rounds,
@@ -141,12 +169,19 @@ export default function CoordinatorDashboard({ userId, isAdmin }: { userId: stri
   }
 
   const weekLabel = `${start} → ${end}`;
+  const counts = Object.fromEntries(ORDER.map((s) => [s, rows.filter((r) => r.insight.standing === s).length])) as Record<
+    Standing,
+    number
+  >;
+  const shown = filter ? rows.filter((r) => r.insight.standing === filter) : rows;
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 px-4 pb-24 pt-4">
       <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
         <Users size={20} className="text-orange-600" /> Congregation report
       </h2>
+
+      <JoinRequests onDecided={() => setJoinsVersion((v) => v + 1)} />
 
       {groups.length === 0 ? (
         <div className="card text-sm text-stone-500">
@@ -195,7 +230,29 @@ export default function CoordinatorDashboard({ userId, isAdmin }: { userId: stri
             <div className="card text-sm text-stone-500">No devotees in this group yet.</div>
           ) : (
             <div className="space-y-2">
-              {rows.map((r) => (
+              {/* Highlights — tap a tile to show just those devotees */}
+              <div className="grid grid-cols-3 gap-2">
+                {(["exemplary", "good", "attention"] as Standing[]).map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setFilter(filter === s ? null : s)}
+                    className={`rounded-2xl p-3 text-left ring-1 transition ${STANDING[s].tile} ${
+                      filter === s ? "ring-2 ring-orange-500" : ""
+                    } ${filter && filter !== s ? "opacity-50" : ""}`}
+                  >
+                    <div className="text-2xl font-bold">{counts[s]}</div>
+                    <div className="text-xs font-medium leading-tight">
+                      {STANDING[s].emoji} {STANDING[s].label}
+                    </div>
+                  </button>
+                ))}
+              </div>
+              {filter && (
+                <button className="text-xs text-stone-400 underline" onClick={() => setFilter(null)}>
+                  Show all {rows.length} devotees
+                </button>
+              )}
+              {shown.map((r) => (
                 <div key={r.profile.user_id} className="card !p-0 overflow-hidden">
                   <button
                     className="flex w-full items-center justify-between gap-3 p-4 text-left"
@@ -208,6 +265,14 @@ export default function CoordinatorDashboard({ userId, isAdmin }: { userId: stri
                       <div className="text-xs text-stone-400">
                         {r.summary.rounds} rounds · {r.summary.readingMinutes}m read · {r.summary.hearingMinutes}m heard
                       </div>
+                      {r.insight.standing !== "steady" && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STANDING[r.insight.standing].chip}`}>
+                            {STANDING[r.insight.standing].emoji} {STANDING[r.insight.standing].label}
+                          </span>
+                          <span className="text-[11px] text-stone-500">{r.insight.reason}</span>
+                        </div>
+                      )}
                     </div>
                     <div className="flex items-center gap-3">
                       <span

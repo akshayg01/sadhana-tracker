@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, ImagePlus, Plus, Shield, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ImagePlus, Plus, Settings, Shield, Trash2 } from "lucide-react";
 import { getCoverUrl, setCoverUrl, uploadCover } from "../lib/branding";
 import { localDateKey } from "../lib/date";
 import { supabase } from "../lib/supabase";
 import { resolveTarget } from "../lib/stats";
+import JoinRequests from "./JoinRequests";
+import { GroupSettings } from "./GroupPage";
+import { updateGroup, type GroupRow } from "../lib/groups";
 import type { Profile, Role, Target } from "../lib/types";
 
 interface Group {
   id: string;
   name: string;
+  is_default?: boolean;
 }
 interface AuditEntry {
   id: string;
@@ -29,10 +33,9 @@ export default function AdminPanel({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    setLoading(true);
     const [u, g, cg, t, a] = await Promise.all([
       supabase.from("profiles").select("*").order("full_name"),
-      supabase.from("groups").select("id, name").order("name"),
+      supabase.from("groups").select("*").order("name"),
       supabase.from("coordinator_groups").select("coordinator_id, group_id"),
       supabase.from("targets").select("*").is("user_id", null),
       supabase.from("audit_log").select("id, action, detail, created_at").order("created_at", { ascending: false }).limit(50),
@@ -78,7 +81,7 @@ export default function AdminPanel({ userId }: { userId: string }) {
       {tab === "users" && (
         <UsersTab users={users} groups={groups} coordGroups={coordGroups} logAudit={logAudit} reload={load} />
       )}
-      {tab === "groups" && <GroupsTab groups={groups} logAudit={logAudit} reload={load} />}
+      {tab === "groups" && <GroupsTab groups={groups} users={users} logAudit={logAudit} reload={load} />}
       {tab === "targets" && <TargetsTab targets={targets} logAudit={logAudit} reload={load} />}
       {tab === "cover" && <CoverTab logAudit={logAudit} />}
       {tab === "audit" && <AuditTab audit={audit} />}
@@ -220,15 +223,39 @@ function UsersTab({
 // ── Groups ─────────────────────────────────────────────────────────────────
 function GroupsTab({
   groups,
+  users,
   logAudit,
   reload,
 }: {
   groups: Group[];
+  users: Profile[];
   logAudit: (action: string, target: string | null, detail: Record<string, unknown>) => Promise<void>;
   reload: () => Promise<void>;
 }) {
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [settingsId, setSettingsId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const membersOf = (groupId: string) => users.filter((u) => u.group_id === groupId);
+  const memberCount = (groupId: string) => membersOf(groupId).length;
+  const defaultGroup = groups.find((g) => g.is_default);
+
+  // Members aren't deleted: a DB trigger (migration 011) moves them to the default
+  // group. Coordinator authorizations and group targets cascade away.
+  async function removeGroup(g: Group) {
+    setDeleting(true);
+    const { error } = await supabase.from("groups").delete().eq("id", g.id);
+    if (error) alert(error.message);
+    else {
+      await logAudit("delete_group", null, { name: g.name, members: memberCount(g.id) });
+      setConfirmId(null);
+      await reload();
+    }
+    setDeleting(false);
+  }
 
   async function add() {
     const trimmed = name.trim();
@@ -246,6 +273,7 @@ function GroupsTab({
 
   return (
     <div className="space-y-3">
+      <JoinRequests onDecided={reload} />
       <div className="flex gap-2">
         <input
           className="field"
@@ -262,13 +290,146 @@ function GroupsTab({
         <div className="card text-sm text-stone-500">No groups yet.</div>
       ) : (
         <div className="space-y-2">
-          {groups.map((g) => (
-            <div key={g.id} className="card !py-3 font-medium text-stone-700">
-              {g.name}
-            </div>
-          ))}
+          {groups.map((g) => {
+            const count = memberCount(g.id);
+            return (
+              <div key={g.id} className="card !py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                    onClick={() => setOpenId(openId === g.id ? null : g.id)}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 font-medium text-stone-700">
+                        <span className="truncate">{g.name}</span>
+                        {g.is_default && (
+                          <span className="rounded-full bg-saffron-100 px-2 py-0.5 text-[10px] font-semibold text-saffron-700">
+                            Default
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-stone-400">
+                        {count} {count === 1 ? "devotee" : "devotees"}
+                      </div>
+                    </div>
+                    <ChevronDown
+                      size={16}
+                      className={`shrink-0 text-stone-400 transition ${openId === g.id ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {confirmId !== g.id && !g.is_default && (
+                    <button
+                      className="btn-ghost !px-3 text-red-600"
+                      onClick={() => setConfirmId(g.id)}
+                      aria-label={`Delete ${g.name}`}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  )}
+                </div>
+                {openId === g.id && (
+                  <div className="mt-3 space-y-3 border-t border-stone-100 pt-3">
+                    {settingsId === g.id ? (
+                      <div className="space-y-3">
+                        <RenameGroup group={g} logAudit={logAudit} reload={reload} />
+                        <GroupSettings group={g as GroupRow} onSaved={reload} />
+                        <button className="btn-ghost w-full !py-2 text-sm" onClick={() => setSettingsId(null)}>
+                          Close settings
+                        </button>
+                      </div>
+                    ) : (
+                      <button className="btn-ghost w-full !py-2 text-sm" onClick={() => setSettingsId(g.id)}>
+                        <Settings size={16} /> Group settings
+                      </button>
+                    )}
+                    <div>
+                    {count === 0 ? (
+                      <p className="py-1 text-sm text-stone-400">No devotees in this group.</p>
+                    ) : (
+                      <ul className="divide-y divide-stone-100">
+                        {membersOf(g.id).map((u) => (
+                          <li key={u.user_id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                            <span className="min-w-0 truncate text-stone-700">{u.full_name || u.email || "Devotee"}</span>
+                            <span className="shrink-0 text-xs text-stone-400">
+                              {u.role !== "devotee" ? u.role : ""}
+                              {!u.active ? " · inactive" : ""}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    </div>
+                  </div>
+                )}
+                {confirmId === g.id && (
+                  <div className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+                    <p className="mb-3">
+                      Delete <b>{g.name}</b>?{" "}
+                      {count > 0
+                        ? `Its ${count} ${count === 1 ? "devotee" : "devotees"} will move to ${defaultGroup?.name ?? "the default group"} (their records are kept). `
+                        : ""}
+                      Coordinator access and group targets for this group are removed. This cannot be undone.
+                    </p>
+                    <div className="flex gap-2">
+                      <button className="btn-ghost flex-1" onClick={() => setConfirmId(null)} disabled={deleting}>
+                        Cancel
+                      </button>
+                      <button
+                        className="btn-primary flex-1 !bg-red-600"
+                        onClick={() => removeGroup(g)}
+                        disabled={deleting}
+                      >
+                        {deleting ? "Deleting…" : "Delete group"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
+    </div>
+  );
+}
+
+function RenameGroup({
+  group,
+  logAudit,
+  reload,
+}: {
+  group: Group;
+  logAudit: (action: string, target: string | null, detail: Record<string, unknown>) => Promise<void>;
+  reload: () => Promise<void>;
+}) {
+  const [name, setName] = useState(group.name);
+  const [busy, setBusy] = useState(false);
+  const trimmed = name.trim();
+  const changed = trimmed !== "" && trimmed !== group.name;
+
+  async function save() {
+    if (!changed) return;
+    setBusy(true);
+    try {
+      await updateGroup(group.id, { name: trimmed });
+      await logAudit("rename_group", null, { from: group.name, to: trimmed });
+      await reload();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Could not rename. Is that name already used?");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <label className="label">Group name</label>
+      <div className="flex gap-2">
+        <input className="field flex-1" value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="btn-primary" onClick={save} disabled={busy || !changed}>
+          <Check size={18} />
+        </button>
+      </div>
     </div>
   );
 }

@@ -84,8 +84,17 @@ sync come later.
   after `cap add`/`cap sync`. Build/release: `docs/ANDROID_BUILD.md`.
 - **Coordinator** (`CoordinatorDashboard.tsx`): pick an authorized group + week,
   see each devotee's totals vs target, drill in, export CSV. Admins see all groups.
-- **Admin** (`AdminPanel.tsx`): users (role/active/group), groups, coordinator
-  authorization, recommended targets (effective-dated), and the audit log.
+- **Admin** (`AdminPanel.tsx`): users (role/active/group), groups (members,
+  rename, settings, delete), coordinator authorization, recommended targets
+  (effective-dated), and the audit log.
+- **Groups & joining** (migration `011`): one `groups.is_default` group
+  ("General") that new sign-ups land in; it can't be deleted, and deleting another
+  group moves its members there. Devotees ask to join a group
+  (`group_join_requests`, `JoinGroup.tsx`); the group's coordinator or an admin
+  approves (`JoinRequests.tsx`) via SECURITY DEFINER RPCs that set the
+  `app.group_change` flag honoured by `enforce_profile_privileges`.
+- **Report highlights**: `src/lib/insights.ts` (`classifyPeriod`, pure, tested)
+  labels each devotee exemplary / good / steady / needs attention for the week.
 - **Dates**: `src/lib/date.ts` — always the devotee's **local** calendar date
   (`YYYY-MM-DD`), never UTC-shifted.
 

@@ -13,18 +13,22 @@ import { DEFAULT_FIELDS, type FieldOverrides } from "../lib/recordFields";
 import { useLang } from "../hooks/useLang";
 import FieldSettings from "./FieldSettings";
 import GroupTargetEditor from "./GroupTargetEditor";
+import JoinGroup from "./JoinGroup";
 import { LogoMark } from "./Logo";
 
 export default function GroupPage({
+  userId,
   groupId,
   canEdit,
   onChanged,
 }: {
+  userId: string;
   groupId: string | null;
   canEdit: boolean;
   onChanged: () => void;
 }) {
   const [group, setGroup] = useState<GroupRow | null>(null);
+  const [showJoin, setShowJoin] = useState(false);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -53,12 +57,25 @@ export default function GroupPage({
     onChanged();
   }
 
-  if (!groupId) {
+  // Not yet in a real group (no group, or the default "General" one): the main
+  // thing to do here is pick your group and ask to join.
+  if (!groupId || group?.is_default) {
     return (
-      <div className="mx-auto w-full max-w-md px-4 pb-24 pt-10 text-center">
-        <Users size={40} className="mx-auto mb-3 text-stone-300" />
-        <p className="text-stone-500">You're not assigned to a group yet.</p>
-        <p className="mt-1 text-sm text-stone-400">Ask your coordinator to add you to one.</p>
+      <div className="mx-auto w-full max-w-md px-4 pb-24 pt-6">
+        <div className="mb-5 text-center">
+          <Users size={40} className="mx-auto mb-3 text-saffron-300" />
+          <h1 className="text-xl font-bold text-stone-900">Join your group</h1>
+          <p className="mt-1 text-sm text-stone-500">
+            {group ? <>You're in <b>{group.name}</b> for now. </> : null}
+            Choose your group and send a request — its coordinator will approve it.
+          </p>
+        </div>
+        <JoinGroup userId={userId} currentGroupId={groupId} />
+        {canEdit && group && (
+          <div className="mt-5">
+            <Editor group={group} onSaved={reload} />
+          </div>
+        )}
       </div>
     );
   }
@@ -107,6 +124,19 @@ export default function GroupPage({
           </Section>
 
           {canEdit && group && <Editor group={group} onSaved={reload} />}
+
+          <div>
+            {showJoin ? (
+              <>
+                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-400">Change group</h2>
+                <JoinGroup userId={userId} currentGroupId={groupId} />
+              </>
+            ) : (
+              <button className="w-full py-2 text-center text-sm text-stone-400 underline" onClick={() => setShowJoin(true)}>
+                Ask to move to another group
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -149,6 +179,12 @@ function PersonRow({ name, coordinator = false }: { name: string | null; coordin
 }
 
 const NO_OVERRIDES: FieldOverrides = {};
+
+/** A group's settings (photo, reporting number, target, daily items). Used on the
+ *  group page by its coordinators and in Admin → Groups for any group. */
+export function GroupSettings({ group, onSaved }: { group: GroupRow; onSaved: () => void }) {
+  return <Editor group={group} onSaved={onSaved} />;
+}
 
 function Editor({ group, onSaved }: { group: GroupRow; onSaved: () => void }) {
   const { t } = useLang();
