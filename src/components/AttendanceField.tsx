@@ -19,14 +19,18 @@ export default function AttendanceField({
       <div className="mb-3 font-semibold text-stone-800">
         {icon} {label}
       </div>
-      <div className="grid grid-cols-[2fr_1fr_1fr] gap-2">
+      {/* Yes / No take only the width they need; the long first answer gets the
+          rest, so it stays on one line wherever the screen allows. */}
+      <div className="grid grid-cols-[1fr_auto_auto] gap-2">
         {ATTENDANCE.map((a) => (
           <button
             key={a}
             type="button"
             aria-pressed={value === a}
             onClick={() => onChange(value === a ? "" : a)}
-            className={`btn-ghost !px-2 !py-2.5 text-sm leading-tight ${
+            className={`btn-ghost !py-2.5 text-sm leading-tight ${
+              a === "meditation" ? "!px-2" : "!px-5 whitespace-nowrap"
+            } ${
               value === a ? "!bg-saffron-100 !text-saffron-700" : ""
             }`}
           >

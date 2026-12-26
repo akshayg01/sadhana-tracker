@@ -198,7 +198,7 @@ export default function RecordSadhana({
               icon={<AlarmClockCheck size={18} className="text-saffron-600" />}
               label={t("record.japaFinish")}
               value={draft.japaFinishTime}
-              presets={["06:00", "07:00", "08:00", "09:00"]}
+              presets={["07:30", "10:00", "12:00", "14:30"]}
               onChange={(v) => setDraft((d) => ({ ...d, japaFinishTime: v }))}
             />
           )}
@@ -410,7 +410,7 @@ function TimeField({
             key={p}
             type="button"
             onClick={() => onChange(p)}
-            className={`btn-ghost !py-2 text-sm ${
+            className={`btn-ghost !py-2 !px-1 whitespace-nowrap text-sm ${
               value === p ? "!bg-saffron-100 !text-saffron-700" : ""
             }`}
           >
