@@ -3,7 +3,7 @@ import type { DayDraft } from "./records";
 import { DEFAULT_FIELDS, resolveFields, setOverride, visibleForDay } from "./recordFields";
 
 const day: DayDraft = {
-  rounds: 16, wakeTime: "", japaFinishTime: "", services: "", studies: "",
+  rounds: 16, wakeTime: "", mangalArati: "", japaFinishTime: "", guruPuja: "", services: "", studies: "",
   sleepTime: "", reflection: "", reading: [], hearing: [],
 };
 

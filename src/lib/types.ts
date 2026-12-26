@@ -18,12 +18,18 @@ export interface Profile {
   record_fields?: FieldOverrides;
 }
 
+/** Attendance answers: "meditation" = yes, with deep meditation. */
+export const ATTENDANCE = ["meditation", "yes", "no"] as const;
+export type Attendance = (typeof ATTENDANCE)[number];
+
 export interface DailyRecord {
   id: string;
   user_id: string;
   record_date: string; // YYYY-MM-DD (local)
   rounds: number;
   wake_time: string | null; // HH:MM local wall-clock
+  mangal_arati: Attendance | null; // null = not answered
+  guru_puja: Attendance | null;
   japa_finish_time: string | null; // HH:MM local wall-clock
   services: string | null;
   studies: string | null;

@@ -13,6 +13,7 @@ import {
 import { targetForForm } from "../lib/dayStatus";
 import { resolveTarget } from "../lib/stats";
 import type { Target } from "../lib/types";
+import AttendanceField from "./AttendanceField";
 import TargetProgress from "./TargetProgress";
 import { visibleForDay, type FieldVisibility } from "../lib/recordFields";
 import { buildSadhanaMessage, whatsappUrl } from "../lib/share";
@@ -153,6 +154,16 @@ export default function RecordSadhana({
             />
           )}
 
+          {/* Mangal Arati */}
+          {show.mangalArati && (
+            <AttendanceField
+              icon="🪔"
+              label={t("record.mangalArati")}
+              value={draft.mangalArati}
+              onChange={(v) => setDraft((d) => ({ ...d, mangalArati: v }))}
+            />
+          )}
+
           {/* Japa */}
           <div className="card">
             <div className="mb-3 flex items-center justify-between">
@@ -189,6 +200,16 @@ export default function RecordSadhana({
               value={draft.japaFinishTime}
               presets={["06:00", "07:00", "08:00", "09:00"]}
               onChange={(v) => setDraft((d) => ({ ...d, japaFinishTime: v }))}
+            />
+          )}
+
+          {/* Guru Puja */}
+          {show.guruPuja && (
+            <AttendanceField
+              icon="🌸"
+              label={t("record.guruPuja")}
+              value={draft.guruPuja}
+              onChange={(v) => setDraft((d) => ({ ...d, guruPuja: v }))}
             />
           )}
 

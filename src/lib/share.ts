@@ -1,5 +1,6 @@
 import type { FieldVisibility } from "./recordFields";
 import type { DayDraft } from "./records";
+import type { Attendance } from "./types";
 
 /** Normalise a phone number for wa.me: digits only, with country code.
  *  A bare 10-digit number is treated as Indian (+91). Returns "" if unusable. */
@@ -23,6 +24,12 @@ export function longDate(key: string): string {
   });
 }
 
+const ATTENDANCE_TEXT: Record<Attendance, string> = {
+  meditation: "Yes (with deep meditation)",
+  yes: "Yes",
+  no: "No",
+};
+
 /** Plain-text sadhana report, formatted for WhatsApp (*bold*). Reading/hearing
  *  are reported even at 0 min, unless `shown` says the form doesn't ask for them. */
 export function buildSadhanaMessage(
@@ -44,9 +51,11 @@ export function buildSadhanaMessage(
   ];
   const wake = draft.wakeTime.trim();
   if (wake) lines.push(`🌅 Wake up: *${wake}*`);
+  if (draft.mangalArati) lines.push(`🪔 Mangal Arati: *${ATTENDANCE_TEXT[draft.mangalArati]}*`);
   lines.push(`🪷 Japa: *${draft.rounds} rounds*`);
   const japaFinish = draft.japaFinishTime.trim();
   if (japaFinish) lines.push(`⏰ 16 rounds finished: *${japaFinish}*`);
+  if (draft.guruPuja) lines.push(`🌸 Guru Puja: *${ATTENDANCE_TEXT[draft.guruPuja]}*`);
   if (shown?.reading !== false) {
     lines.push(
       `📖 Reading: *${readMin} min*`,

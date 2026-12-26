@@ -4,7 +4,9 @@ import type { DayDraft } from "./records";
 
 export const RECORD_FIELDS = [
   "wake",
+  "mangalArati",
   "japaFinish",
+  "guruPuja",
   "reading",
   "hearing",
   "services",
@@ -21,7 +23,9 @@ export type FieldVisibility = Record<RecordField, boolean>;
 /** App defaults. Studies is only for students, so a group or devotee turns it on. */
 export const DEFAULT_FIELDS: FieldVisibility = {
   wake: true,
+  mangalArati: true,
   japaFinish: true,
+  guruPuja: true,
   reading: true,
   hearing: true,
   services: true,
@@ -32,7 +36,9 @@ export const DEFAULT_FIELDS: FieldVisibility = {
 
 export const FIELD_LABEL_KEYS: Record<RecordField, string> = {
   wake: "record.wakeTime",
+  mangalArati: "record.mangalArati",
   japaFinish: "record.japaFinish",
+  guruPuja: "record.guruPuja",
   reading: "record.reading",
   hearing: "record.hearing",
   services: "record.services",
@@ -73,6 +79,8 @@ export function visibleForDay(settings: FieldVisibility, saved: DayDraft | null)
   if (!saved) return settings;
   return {
     wake: settings.wake || !!saved.wakeTime,
+    mangalArati: settings.mangalArati || !!saved.mangalArati,
+    guruPuja: settings.guruPuja || !!saved.guruPuja,
     japaFinish: settings.japaFinish || !!saved.japaFinishTime,
     reading: settings.reading || saved.reading.length > 0,
     hearing: settings.hearing || saved.hearing.length > 0,

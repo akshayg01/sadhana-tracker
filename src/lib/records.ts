@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { DailyRecord, HearingSession, ReadingSession } from "./types";
+import type { Attendance, DailyRecord, HearingSession, ReadingSession } from "./types";
 
 export interface DayData {
   record: DailyRecord | null;
@@ -10,7 +10,9 @@ export interface DayData {
 export interface DayDraft {
   rounds: number;
   wakeTime: string;
+  mangalArati: Attendance | ""; // "" = not answered
   japaFinishTime: string;
+  guruPuja: Attendance | "";
   services: string;
   studies: string;
   sleepTime: string;
@@ -20,7 +22,7 @@ export interface DayDraft {
 }
 
 export function emptyDraft(): DayDraft {
-  return { rounds: 0, wakeTime: "", japaFinishTime: "", services: "", studies: "", sleepTime: "", reflection: "", reading: [], hearing: [] };
+  return { rounds: 0, wakeTime: "", mangalArati: "", japaFinishTime: "", guruPuja: "", services: "", studies: "", sleepTime: "", reflection: "", reading: [], hearing: [] };
 }
 
 /** Load a single day. A null record means "no entry saved yet" — distinct from
@@ -52,6 +54,8 @@ export function draftFromDay(day: DayData): DayDraft {
   return {
     rounds: day.record.rounds,
     wakeTime: day.record.wake_time ?? "",
+    mangalArati: day.record.mangal_arati ?? "",
+    guruPuja: day.record.guru_puja ?? "",
     japaFinishTime: day.record.japa_finish_time ?? "",
     services: day.record.services ?? "",
     studies: day.record.studies ?? "",
@@ -83,6 +87,8 @@ export async function saveDay(userId: string, date: string, draft: DayDraft): Pr
         record_date: date,
         rounds: draft.rounds,
         wake_time: draft.wakeTime.trim() || null,
+        mangal_arati: draft.mangalArati || null,
+        guru_puja: draft.guruPuja || null,
         japa_finish_time: draft.japaFinishTime.trim() || null,
         services: draft.services.trim() || null,
         studies: draft.studies.trim() || null,

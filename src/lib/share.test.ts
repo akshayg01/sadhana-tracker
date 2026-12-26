@@ -21,7 +21,9 @@ describe("buildSadhanaMessage", () => {
   const draft = {
     rounds: 16,
     wakeTime: "",
+    mangalArati: "" as const,
     japaFinishTime: "",
+    guruPuja: "" as const,
     services: "",
     studies: "",
     sleepTime: "",
@@ -47,6 +49,12 @@ describe("buildSadhanaMessage", () => {
     expect(msg).not.toContain("16 rounds finished");
     const done = { ...draft, japaFinishTime: "07:30" };
     expect(buildSadhanaMessage("A", "2026-11-29", done)).toContain("16 rounds finished: *07:30*");
+  });
+
+  it("includes Mangal Arati and Guru Puja in order, only when answered", () => {
+    expect(msg).not.toContain("Arati");
+    const out = buildSadhanaMessage("A", "2026-11-29", { ...draft, mangalArati: "meditation", guruPuja: "no" });
+    expect(out).toMatch(/Mangal Arati: \*Yes \(with deep meditation\)\*[^]*Japa:[^]*Guru Puja: \*No\*[^]*Reading:/);
   });
 
   it("leaves out reading when the form doesn't ask for it", () => {
