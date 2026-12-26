@@ -1,3 +1,5 @@
+import type { FieldOverrides } from "./recordFields";
+
 export type Role = "devotee" | "coordinator" | "admin";
 
 export interface Profile {
@@ -12,6 +14,8 @@ export interface Profile {
   group_id: string | null;
   role: Role;
   active: boolean;
+  /** Own daily-form choices; override the group's. Absent before migration 008. */
+  record_fields?: FieldOverrides;
 }
 
 export interface DailyRecord {
@@ -20,6 +24,7 @@ export interface DailyRecord {
   record_date: string; // YYYY-MM-DD (local)
   rounds: number;
   wake_time: string | null; // HH:MM local wall-clock
+  japa_finish_time: string | null; // HH:MM local wall-clock
   services: string | null;
   studies: string | null;
   sleep_time: string | null; // HH:MM local wall-clock

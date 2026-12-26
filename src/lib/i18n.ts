@@ -1,18 +1,26 @@
-// Lightweight i18n. On-device language choice (localStorage), English + Bengali.
+// Lightweight i18n. On-device language choice (localStorage): English, Hindi, Bengali.
 // Mirrors the reminders pattern: a getter/setter + a "lang-changed" event that
 // useLang() subscribes to. Translations that interpolate use {name}-style slots.
 //
-// NOTE: Bengali below is a first pass — a native devotee should proofread it,
+// NOTE: Hindi and Bengali below are a first pass — native devotees should proofread them,
 // especially the devotional phrasing. Proper nouns (book titles, tone names) are
 // intentionally left untranslated.
 
-export type Lang = "en" | "bn";
+export type Lang = "en" | "hi" | "bn";
+
+/** Selectable languages, labelled in their own script. */
+export const LANGS: { id: Lang; label: string }[] = [
+  { id: "en", label: "English" },
+  { id: "hi", label: "हिन्दी" },
+  { id: "bn", label: "বাংলা" },
+];
 
 const KEY = "lang";
 
 export function getLang(): Lang {
   try {
-    return localStorage.getItem(KEY) === "bn" ? "bn" : "en";
+    const saved = localStorage.getItem(KEY);
+    return LANGS.find((l) => l.id === saved)?.id ?? "en";
   } catch {
     return "en";
   }
@@ -76,6 +84,15 @@ const en: Dict = {
   "record.copyReport": "Copy report",
   "record.addNumberHint": "Add your reporting person's number in Profile to send directly",
   "record.saveError": "Could not save. Please check your connection and try again.",
+  "record.japaFinish": "16 rounds finished at",
+  // Daily-form settings
+  "fields.title": "What to fill each day",
+  "fields.desc": "Choose the items you want on your daily sadhana page. Japa rounds are always shown.",
+  "fields.changed": "Changed by you",
+  "fields.reset": "Use my group's settings",
+  "fields.saveError": "Could not save. Please try again.",
+  "fields.groupTitle": "What devotees fill each day",
+  "fields.groupDesc": "Default items for this group. Each devotee can still change them in their own Profile.",
   // Reminders
   "reminders.title": "Reminders",
   "reminders.desc": "Gentle nudges to do your sadhana and fill your card. The reminder can play Srila Prabhupada's voice when you open it.",
@@ -198,6 +215,15 @@ const bn: Dict = {
   "record.copyReport": "রিপোর্ট কপি করুন",
   "record.addNumberHint": "সরাসরি পাঠাতে প্রোফাইলে আপনার রিপোর্টিং ব্যক্তির নম্বর যোগ করুন",
   "record.saveError": "সংরক্ষণ করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+  "record.japaFinish": "১৬ মালা শেষ হওয়ার সময়",
+  // Daily-form settings
+  "fields.title": "প্রতিদিন কী পূরণ করবেন",
+  "fields.desc": "আপনার দৈনিক সাধনা পাতায় কী কী থাকবে বেছে নিন। জপ রাউন্ড সবসময় দেখানো হয়।",
+  "fields.changed": "আপনি বদলেছেন",
+  "fields.reset": "আমার গ্রুপের সেটিংস ব্যবহার করুন",
+  "fields.saveError": "সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+  "fields.groupTitle": "ভক্তরা প্রতিদিন কী পূরণ করবেন",
+  "fields.groupDesc": "এই গ্রুপের ডিফল্ট সেটিংস। প্রত্যেক ভক্ত নিজের প্রোফাইলে এগুলি বদলাতে পারেন।",
   // Reminders
   "reminders.title": "অনুস্মারক",
   "reminders.desc": "সাধনা করতে ও কার্ড পূরণ করতে মৃদু অনুস্মারক। অনুস্মারক খুললে শ্রীল প্রভুপাদের কণ্ঠস্বর বাজতে পারে।",
@@ -273,10 +299,141 @@ const bn: Dict = {
   "landing.chipPhone": "যেকোনো ফোনে চলে",
 };
 
-const dicts: Record<Lang, Dict> = { en, bn };
+const hi: Dict = {
+  // Common
+  "common.loading": "लोड हो रहा है…",
+  "common.save": "सहेजें",
+  "common.cancel": "रद्द करें",
+  "common.add": "जोड़ें",
+  "common.remove": "हटाएँ",
+  // Nav
+  "nav.record": "रिकॉर्ड",
+  "nav.progress": "प्रगति",
+  "nav.books": "ग्रंथ",
+  "nav.reports": "रिपोर्ट",
+  "nav.admin": "एडमिन",
+  // App header
+  "header.greeting": "हरे कृष्ण, {name} 🙏",
+  "header.subtitle": "शरणागति · साधना ट्रैकर",
+  "aria.myGroup": "मेरा समूह",
+  "aria.profile": "प्रोफ़ाइल",
+  "aria.signOut": "साइन आउट",
+  // Record
+  "record.prevDay": "पिछला दिन",
+  "record.nextDay": "अगला दिन",
+  "record.japaRounds": "जप माला",
+  "record.reading": "पठन",
+  "record.hearing": "श्रवण",
+  "record.bookTitle": "ग्रंथ का नाम",
+  "record.lectureTitle": "प्रवचन का नाम",
+  "record.minShort": "मिनट",
+  "record.minUnit": "{n} मिनट",
+  "record.addReading": "पठन जोड़ें",
+  "record.addHearing": "श्रवण जोड़ें",
+  "record.reflection": "मनन (यदि कोई हो)",
+  "record.reflectionPlaceholder": "आज की साधना से एक विचार…",
+  "record.wakeTime": "जागने का समय",
+  "record.sleepTime": "सोने का समय",
+  "record.setTime": "समय चुनें",
+  "record.services": "की गई सेवा (यदि कोई हो)",
+  "record.servicesPlaceholder": "आज की कोई भक्ति सेवा…",
+  "record.studies": "स्कूल / कॉलेज की पढ़ाई",
+  "record.studiesPlaceholder": "आज आपने क्या पढ़ा…",
+  "record.save": "साधना सहेजें",
+  "record.saving": "सहेजा जा रहा है…",
+  "record.sendWhatsapp": "व्हाट्सऐप पर भेजें",
+  "record.savedSend": "सहेजा गया · भेजें",
+  "record.copyReport": "रिपोर्ट कॉपी करें",
+  "record.addNumberHint": "सीधे भेजने के लिए प्रोफ़ाइल में उनका नंबर जोड़ें जिन्हें आप रिपोर्ट करते हैं",
+  "record.saveError": "सहेजा नहीं जा सका। कृपया अपना कनेक्शन जाँचें और फिर से प्रयास करें।",
+  "record.japaFinish": "16 माला पूरी होने का समय",
+  // Daily-form settings
+  "fields.title": "प्रतिदिन क्या भरना है",
+  "fields.desc": "चुनें कि आपके दैनिक साधना पेज पर क्या-क्या दिखे। जप माला हमेशा दिखती है।",
+  "fields.changed": "आपने बदला",
+  "fields.reset": "मेरे समूह की सेटिंग्स उपयोग करें",
+  "fields.saveError": "सहेजा नहीं जा सका। कृपया फिर से प्रयास करें।",
+  "fields.groupTitle": "भक्त प्रतिदिन क्या भरें",
+  "fields.groupDesc": "इस समूह के लिए सामान्य सेटिंग्स। हर भक्त इन्हें अपनी प्रोफ़ाइल में बदल सकता है।",
+  // Reminders
+  "reminders.title": "रिमाइंडर",
+  "reminders.desc": "साधना करने और अपना कार्ड भरने के लिए विनम्र स्मरण। रिमाइंडर खोलने पर श्रील प्रभुपाद की वाणी बज सकती है।",
+  "reminders.turnOn": "नोटिफ़िकेशन चालू करें",
+  "reminders.blockedNative": "नोटिफ़िकेशन बंद हैं — फ़ोन की सेटिंग्स में अनुमति दें",
+  "reminders.blockedWeb": "ब्राउज़र सेटिंग्स में नोटिफ़िकेशन बंद हैं",
+  "reminders.allowExact": "रिमाइंडर ठीक समय पर बजें, इसके लिए सटीक अलार्म की अनुमति दें",
+  "reminders.test": "टेस्ट नोटिफ़िकेशन भेजें",
+  "reminders.testSent": "भेज दिया — कुछ सेकंड में दिखेगा 🔔",
+  "reminders.morning": "प्रातः साधना",
+  "reminders.morningHint": "जप के लिए प्रातः उठें",
+  "reminders.evening": "सायंकालीन रिमाइंडर",
+  "reminders.eveningHint": "अपना साधना कार्ड भरें",
+  "reminders.final": "अंतिम रिमाइंडर",
+  "reminders.finalHint": "सोने से पहले अंतिम स्मरण",
+  "reminders.previewSound": "ध्वनि सुनें",
+  "reminders.noteNative": "ऐप बंद होने पर भी रिमाइंडर आपकी चुनी हुई धुन में बजते हैं। फ़ोन साइलेंट पर हो तो वे बिना आवाज़ के दिखते हैं।",
+  "reminders.noteWeb": "ध्यान दें: ऐप बंद होने पर आपका फ़ोन केवल अपनी ध्वनि के साथ रिमाइंडर दिखा सकता है। श्रील प्रभुपाद की वाणी में बजने वाले रिमाइंडर के लिए एंड्रॉइड ऐप इंस्टॉल करें।",
+  // Profile
+  "profile.role": "भूमिका",
+  "profile.group": "समूह",
+  "profile.devoteeId": "भक्त आईडी",
+  "profile.language": "भाषा",
+  "profile.whatsappTitle": "व्हाट्सऐप पर दैनिक रिपोर्ट",
+  "profile.whatsappDesc": "सामान्यतः आपकी रिपोर्ट आपके समूह के समन्वयक को जाती है। यहाँ नंबर तभी डालें जब आप किसी और को रिपोर्ट करते हों — तब समूह के नंबर की जगह यही नंबर उपयोग होगा।",
+  "profile.numberPlaceholder": "जैसे 98765 43210",
+  "profile.numInvalid": "10 अंकों का मोबाइल नंबर डालें, या देश के कोड के साथ डालें।",
+  "profile.numSaveError": "नंबर सहेजा नहीं जा सका। कृपया फिर से प्रयास करें।",
+  "profile.deleteTitle": "खाता हटाएँ",
+  "profile.deleteDesc": "अपना खाता और अपने सभी साधना रिकॉर्ड स्थायी रूप से हटाएँ। इसे वापस नहीं लाया जा सकता।",
+  "profile.deleteBtn": "मेरा खाता हटाएँ",
+  "profile.deleteConfirmTitle": "खाता हटाएँ?",
+  "profile.deleteConfirmDesc": "इससे आपकी प्रोफ़ाइल और आपका सहेजा हुआ हर साधना रिकॉर्ड स्थायी रूप से हट जाएगा। इसे वापस नहीं लाया जा सकता। पुष्टि के लिए DELETE टाइप करें।",
+  "profile.deletePlaceholder": "DELETE टाइप करें",
+  "profile.deleting": "हटाया जा रहा है…",
+  "profile.deletePermanently": "स्थायी रूप से हटाएँ",
+  "profile.deleteError": "आपका खाता हटाया नहीं जा सका। कृपया फिर से प्रयास करें, या सहायता से संपर्क करें।",
+  "role.devotee": "भक्त",
+  "role.coordinator": "समन्वयक",
+  "role.admin": "एडमिन",
+  // Progress
+  "progress.loading": "आपकी प्रगति लोड हो रही है…",
+  "progress.dayStreak": "लगातार दिन",
+  "progress.bestStreak": "सर्वाधिक लगातार दिन",
+  "progress.thisWeek": "इस सप्ताह",
+  "progress.targetPerDay": "लक्ष्य {n} माला/दिन",
+  "progress.rounds": "माला",
+  "progress.reading": "पठन",
+  "progress.hearing": "श्रवण",
+  "progress.shareWeek": "इस सप्ताह की रिपोर्ट साझा करें",
+  "progress.noEntry": "इस दिन कोई प्रविष्टि नहीं है।",
+  // Books
+  "books.title": "मेरी पठन यात्रा",
+  "books.desc": "श्रील प्रभुपाद के ग्रंथ, एक-एक पड़ाव करके। किसी ग्रंथ पर टैप करके चिह्नित करें: पढ़ रहे हैं → पढ़ लिया।",
+  "books.percentComplete": "{pct}% पूर्ण",
+  "books.inProgress": "📖 अभी {n} ग्रंथ पढ़ रहे हैं",
+  "books.allRead": "🎉 आपने सभी ग्रंथ पढ़ लिए हैं। हरे कृष्ण!",
+  "books.read": "पढ़ लिया ✓",
+  "books.readingNow": "अभी पढ़ रहे हैं",
+  // Landing (hero / nav / CTA)
+  "landing.signIn": "साइन इन",
+  "landing.getStarted": "शुरू करें",
+  "landing.badge": "शरणागति भक्तों के लिए",
+  "landing.heroTitle1": "आपकी दैनिक साधना,",
+  "landing.heroTitle2": "कुछ ही सेकंड में दर्ज।",
+  "landing.heroSubtitle": "अपने फ़ोन से जप माला, पठन और श्रवण दर्ज करें — लक्ष्य, निरंतरता और साप्ताहिक प्रगति के साथ धीरे-धीरे नियमितता बनाएँ।",
+  "landing.continueGoogle": "Google से जारी रखें",
+  "landing.opening": "Google खुल रहा है…",
+  "landing.seeHow": "देखें यह कैसे काम करता है",
+  "landing.chipPrivate": "केवल आपके लिए निजी",
+  "landing.chipFast": "2 मिनट से कम",
+  "landing.chipJapa": "जप · पठन · श्रवण",
+  "landing.chipPhone": "हर फ़ोन पर चलता है",
+};
+
+export const dicts: Record<Lang, Dict> = { en, hi, bn };
 
 /** Translate a key in the given language, filling {slot} params. Falls back to
- *  English, then to the key itself, so a missing Bengali string never breaks UI. */
+ *  English, then to the key itself, so a missing translation never breaks UI. */
 export function translate(
   key: string,
   lang: Lang,

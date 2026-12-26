@@ -1,3 +1,4 @@
+import type { FieldVisibility } from "./recordFields";
 import type { DayDraft } from "./records";
 
 /** Normalise a phone number for wa.me: digits only, with country code.
@@ -22,8 +23,14 @@ export function longDate(key: string): string {
   });
 }
 
-/** Plain-text sadhana report, formatted for WhatsApp (*bold*). */
-export function buildSadhanaMessage(name: string, date: string, draft: DayDraft): string {
+/** Plain-text sadhana report, formatted for WhatsApp (*bold*). Reading/hearing
+ *  are reported even at 0 min, unless `shown` says the form doesn't ask for them. */
+export function buildSadhanaMessage(
+  name: string,
+  date: string,
+  draft: DayDraft,
+  shown?: FieldVisibility
+): string {
   const reading = draft.reading.filter((r) => r.book_title.trim() && r.minutes > 0);
   const hearing = draft.hearing.filter((h) => h.lecture_title.trim() && h.minutes > 0);
   const readMin = reading.reduce((s, r) => s + r.minutes, 0);
@@ -37,13 +44,21 @@ export function buildSadhanaMessage(name: string, date: string, draft: DayDraft)
   ];
   const wake = draft.wakeTime.trim();
   if (wake) lines.push(`🌅 Wake up: *${wake}*`);
-  lines.push(
-    `🪷 Japa: *${draft.rounds} rounds*`,
-    `📖 Reading: *${readMin} min*`,
-    ...reading.map((r) => `   • ${r.book_title.trim()} — ${r.minutes} min`),
-    `🎧 Hearing: *${hearMin} min*`,
-    ...hearing.map((h) => `   • ${h.lecture_title.trim()} — ${h.minutes} min`)
-  );
+  lines.push(`🪷 Japa: *${draft.rounds} rounds*`);
+  const japaFinish = draft.japaFinishTime.trim();
+  if (japaFinish) lines.push(`⏰ 16 rounds finished: *${japaFinish}*`);
+  if (shown?.reading !== false) {
+    lines.push(
+      `📖 Reading: *${readMin} min*`,
+      ...reading.map((r) => `   • ${r.book_title.trim()} — ${r.minutes} min`)
+    );
+  }
+  if (shown?.hearing !== false) {
+    lines.push(
+      `🎧 Hearing: *${hearMin} min*`,
+      ...hearing.map((h) => `   • ${h.lecture_title.trim()} — ${h.minutes} min`)
+    );
+  }
   const services = draft.services.trim();
   if (services) lines.push(`🙌 Services: ${services}`);
   const studies = draft.studies.trim();

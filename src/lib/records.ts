@@ -10,6 +10,7 @@ export interface DayData {
 export interface DayDraft {
   rounds: number;
   wakeTime: string;
+  japaFinishTime: string;
   services: string;
   studies: string;
   sleepTime: string;
@@ -19,7 +20,7 @@ export interface DayDraft {
 }
 
 export function emptyDraft(): DayDraft {
-  return { rounds: 0, wakeTime: "", services: "", studies: "", sleepTime: "", reflection: "", reading: [], hearing: [] };
+  return { rounds: 0, wakeTime: "", japaFinishTime: "", services: "", studies: "", sleepTime: "", reflection: "", reading: [], hearing: [] };
 }
 
 /** Load a single day. A null record means "no entry saved yet" — distinct from
@@ -51,6 +52,7 @@ export function draftFromDay(day: DayData): DayDraft {
   return {
     rounds: day.record.rounds,
     wakeTime: day.record.wake_time ?? "",
+    japaFinishTime: day.record.japa_finish_time ?? "",
     services: day.record.services ?? "",
     studies: day.record.studies ?? "",
     sleepTime: day.record.sleep_time ?? "",
@@ -81,6 +83,7 @@ export async function saveDay(userId: string, date: string, draft: DayDraft): Pr
         record_date: date,
         rounds: draft.rounds,
         wake_time: draft.wakeTime.trim() || null,
+        japa_finish_time: draft.japaFinishTime.trim() || null,
         services: draft.services.trim() || null,
         studies: draft.studies.trim() || null,
         sleep_time: draft.sleepTime.trim() || null,

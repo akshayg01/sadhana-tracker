@@ -1,3 +1,4 @@
+import type { FieldOverrides } from "./recordFields";
 import { supabase } from "./supabase";
 
 export interface GroupRow {
@@ -5,6 +6,8 @@ export interface GroupRow {
   name: string;
   cover_url: string | null;
   report_whatsapp: string | null;
+  /** Daily-form defaults for this group. Absent before migration 008. */
+  record_fields?: FieldOverrides;
 }
 
 export interface GroupMember {
@@ -16,7 +19,7 @@ export interface GroupMember {
 export async function fetchGroup(id: string): Promise<GroupRow | null> {
   const { data } = await supabase
     .from("groups")
-    .select("id, name, cover_url, report_whatsapp")
+    .select("*")
     .eq("id", id)
     .maybeSingle();
   return (data as GroupRow | null) ?? null;
@@ -25,7 +28,7 @@ export async function fetchGroup(id: string): Promise<GroupRow | null> {
 export async function fetchGroups(): Promise<GroupRow[]> {
   const { data } = await supabase
     .from("groups")
-    .select("id, name, cover_url, report_whatsapp")
+    .select("*")
     .order("name");
   return (data as GroupRow[] | null) ?? [];
 }
@@ -51,7 +54,7 @@ export async function uploadGroupCover(groupId: string, file: File): Promise<str
 
 export async function updateGroup(
   groupId: string,
-  patch: Partial<Pick<GroupRow, "cover_url" | "report_whatsapp">>
+  patch: Partial<Pick<GroupRow, "cover_url" | "report_whatsapp" | "record_fields">>
 ): Promise<void> {
   const { error } = await supabase.from("groups").update(patch).eq("id", groupId);
   if (error) throw error;

@@ -20,6 +20,7 @@ import {
   type ReminderSettings as Settings,
 } from "../lib/reminders";
 import { useLang } from "../hooks/useLang";
+import Toggle from "./Toggle";
 
 const ROWS: { key: "morning" | "eveningFirst" | "eveningSecond"; labelKey: string; hintKey: string }[] = [
   { key: "morning", labelKey: "reminders.morning", hintKey: "reminders.morningHint" },
@@ -161,24 +162,5 @@ export default function ReminderSettings() {
         {isNative ? t("reminders.noteNative") : t("reminders.noteWeb")}
       </p>
     </div>
-  );
-}
-
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-        checked ? "bg-saffron-500" : "bg-stone-300"
-      }`}
-    >
-      <span
-        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-          checked ? "translate-x-[1.375rem]" : "translate-x-0.5"
-        }`}
-      />
-    </button>
   );
 }

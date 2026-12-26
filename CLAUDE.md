@@ -50,6 +50,10 @@ sync come later.
 - **Recording**: `src/components/RecordSadhana.tsx` is the core screen. Pure-ish
   data layer in `src/lib/records.ts` (`loadDay` / `saveDay` / draft helpers).
   Sessions are rewritten wholesale (delete + insert) on save — only a few per day.
+- **Daily-form items** (`src/lib/recordFields.ts`, `FieldSettings.tsx`): which items the
+  record screen asks for. Resolved app default → `groups.record_fields` →
+  `profiles.record_fields` (migration `008`); both store only differences. A hidden
+  item still shows on a day that has data in it. Japa rounds are always shown.
 - **Progress** (`src/components/Progress.tsx`): streaks, weekly summary, and a
   `MonthCalendar` heatmap. All analytics are **pure** in `src/lib/stats.ts`
   (`resolveTarget`, `computeStreaks`, `summarizeDays`, week helpers) — unit-tested

@@ -2,12 +2,13 @@ import { useState } from "react";
 import { signInWithGoogle } from "../lib/native";
 import { isNative } from "../lib/platform";
 import { LogoFull, LogoMark } from "./Logo";
+import LanguagePicker from "./LanguagePicker";
 import { useLang } from "../hooks/useLang";
 
 export default function LandingPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { t } = useLang();
+  const { t, lang } = useLang();
 
   async function signIn() {
     setLoading(true);
@@ -71,11 +72,18 @@ export default function LandingPage() {
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
             {/* Copy */}
             <div className="max-w-xl">
+              <div className="mb-6 max-w-xs">
+                <LanguagePicker />
+              </div>
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-orange-100 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-500" />
                 {t("landing.badge")}
               </div>
-              <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-stone-900 sm:text-5xl lg:text-6xl">
+              <h1
+                className="text-4xl font-extrabold leading-[1.1] tracking-tight text-stone-900 sm:text-5xl lg:text-6xl"
+                // Hindi/Bengali vowel marks need more room between lines.
+                style={lang === "en" ? undefined : { lineHeight: 1.3 }}
+              >
                 {t("landing.heroTitle1")}<br />
                 <span className="text-orange-600">{t("landing.heroTitle2")}</span>
               </h1>

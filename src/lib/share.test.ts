@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resolveFields } from "./recordFields";
 import { buildSadhanaMessage, buildWeeklyMessage, normalizeWhatsapp, whatsappUrl } from "./share";
 
 describe("normalizeWhatsapp", () => {
@@ -20,6 +21,7 @@ describe("buildSadhanaMessage", () => {
   const draft = {
     rounds: 16,
     wakeTime: "",
+    japaFinishTime: "",
     services: "",
     studies: "",
     sleepTime: "",
@@ -39,6 +41,18 @@ describe("buildSadhanaMessage", () => {
     expect(msg).toContain("Hearing: *30 min*");
     expect(msg).toContain("💭 Felt peaceful");
     expect(msg).toMatch(/29 Nov,? 2026/);
+  });
+
+  it("includes the japa finish time only when set", () => {
+    expect(msg).not.toContain("16 rounds finished");
+    const done = { ...draft, japaFinishTime: "07:30" };
+    expect(buildSadhanaMessage("A", "2026-11-29", done)).toContain("16 rounds finished: *07:30*");
+  });
+
+  it("leaves out reading when the form doesn't ask for it", () => {
+    const out = buildSadhanaMessage("A", "2026-11-29", draft, resolveFields({ reading: false }));
+    expect(out).not.toContain("Reading");
+    expect(out).toContain("Hearing: *30 min*");
   });
 
   it("omits reflection when empty", () => {

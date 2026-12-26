@@ -5,6 +5,7 @@ import { useGroup } from "./hooks/useGroup";
 import { useReminders } from "./hooks/useReminders";
 import { useLang } from "./hooks/useLang";
 import { useHashSegments } from "./lib/hashRoute";
+import { resolveFields } from "./lib/recordFields";
 import { supabase } from "./lib/supabase";
 import LandingPage from "./components/LandingPage";
 import { LogoMark } from "./components/Logo";
@@ -30,6 +31,10 @@ export default function App() {
   const isCoordinator = profile?.role === "coordinator" || isAdmin;
   // Devotees report to their own number if set, otherwise their group's number.
   const reportTo = profile?.report_whatsapp ?? group?.report_whatsapp ?? null;
+
+  // Daily-form items: app defaults → group's defaults → the devotee's own choices.
+  const groupFields = resolveFields(group?.record_fields);
+  const fields = resolveFields(groupFields, profile?.record_fields);
 
   if (loading) {
     return (
@@ -101,7 +106,7 @@ export default function App() {
         {(page === "record" || page === "progress" || page === "journey") && (
           <CoverBanner groupCoverUrl={group?.cover_url ?? null} />
         )}
-        {page === "record" && <RecordSadhana userId={userId} name={name} reportTo={reportTo} />}
+        {page === "record" && <RecordSadhana userId={userId} name={name} reportTo={reportTo} fields={fields} />}
         {page === "progress" && <Progress userId={userId} name={name} reportTo={reportTo} />}
         {page === "journey" && <BookJourney userId={userId} />}
         {page === "group" && (
@@ -109,7 +114,14 @@ export default function App() {
         )}
         {page === "coordinator" && isCoordinator && <CoordinatorDashboard userId={userId} isAdmin={!!isAdmin} />}
         {page === "admin" && isAdmin && <AdminPanel userId={userId} />}
-        {page === "profile" && <ProfilePage profile={profile} email={session.user.email ?? null} onSaved={reloadProfile} />}
+        {page === "profile" && (
+          <ProfilePage
+            profile={profile}
+            email={session.user.email ?? null}
+            groupFields={groupFields}
+            onSaved={reloadProfile}
+          />
+        )}
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">

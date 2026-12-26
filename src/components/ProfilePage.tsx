@@ -4,19 +4,26 @@ import type { Profile } from "../lib/types";
 import { deleteMyAccount } from "../lib/account";
 import { normalizeWhatsapp } from "../lib/share";
 import { supabase } from "../lib/supabase";
+import type { FieldOverrides, FieldVisibility } from "../lib/recordFields";
+import FieldSettings from "./FieldSettings";
+import LanguagePicker from "./LanguagePicker";
 import ReminderSettings from "./ReminderSettings";
 import { useLang } from "../hooks/useLang";
+
+const NO_OVERRIDES: FieldOverrides = {};
 
 export default function ProfilePage({
   profile,
   email,
+  groupFields,
   onSaved,
 }: {
   profile: Profile | null;
   email: string | null;
+  groupFields: FieldVisibility;
   onSaved: () => void;
 }) {
-  const { t, lang, setLang } = useLang();
+  const { t } = useLang();
   const [reportTo, setReportTo] = useState(profile?.report_whatsapp ?? "");
   const [savingNum, setSavingNum] = useState(false);
   const [numSaved, setNumSaved] = useState(false);
@@ -39,6 +46,17 @@ export default function ProfilePage({
     setTimeout(() => setNumSaved(false), 2000);
     onSaved();
   }
+
+  async function saveFields(next: FieldOverrides) {
+    if (!profile) return;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ record_fields: next })
+      .eq("user_id", profile.user_id);
+    if (error) throw error;
+    onSaved();
+  }
+
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -83,22 +101,23 @@ export default function ProfilePage({
       {/* Language */}
       <div className="card">
         <div className="mb-2 font-semibold text-stone-800">{t("profile.language")}</div>
-        <div className="flex gap-2">
-          {(["en", "bn"] as const).map((l) => (
-            <button
-              key={l}
-              onClick={() => setLang(l)}
-              className={`flex-1 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
-                lang === l
-                  ? "border-saffron-300 bg-saffron-50 text-saffron-700"
-                  : "border-stone-200 text-stone-600"
-              }`}
-            >
-              {l === "en" ? "English" : "বাংলা"}
-            </button>
-          ))}
-        </div>
+        <LanguagePicker />
       </div>
+
+      {/* Daily-form items */}
+      {profile && (
+        <div className="card">
+          <div className="mb-1 font-semibold text-stone-800">{t("fields.title")}</div>
+          <p className="mb-2 text-sm text-stone-500">{t("fields.desc")}</p>
+          <FieldSettings
+            inherited={groupFields}
+            value={profile.record_fields ?? NO_OVERRIDES}
+            onSave={saveFields}
+            changedLabel={t("fields.changed")}
+            resetLabel={profile.group_id ? t("fields.reset") : undefined}
+          />
+        </div>
+      )}
 
       {/* WhatsApp reporting */}
       <div className="card">

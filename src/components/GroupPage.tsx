@@ -9,6 +9,9 @@ import {
   type GroupRow,
 } from "../lib/groups";
 import { normalizeWhatsapp } from "../lib/share";
+import { DEFAULT_FIELDS, type FieldOverrides } from "../lib/recordFields";
+import { useLang } from "../hooks/useLang";
+import FieldSettings from "./FieldSettings";
 import { LogoMark } from "./Logo";
 
 export default function GroupPage({
@@ -144,7 +147,10 @@ function PersonRow({ name, coordinator = false }: { name: string | null; coordin
   );
 }
 
+const NO_OVERRIDES: FieldOverrides = {};
+
 function Editor({ group, onSaved }: { group: GroupRow; onSaved: () => void }) {
+  const { t } = useLang();
   const [num, setNum] = useState(group.report_whatsapp ?? "");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -179,6 +185,11 @@ function Editor({ group, onSaved }: { group: GroupRow; onSaved: () => void }) {
     }
   }
 
+  async function saveFields(next: FieldOverrides) {
+    await updateGroup(group.id, { record_fields: next });
+    onSaved();
+  }
+
   return (
     <div className="card border-dashed border-saffron-200 bg-saffron-50/40">
       <div className="mb-3 text-sm font-semibold text-stone-700">Coordinator settings</div>
@@ -208,6 +219,16 @@ function Editor({ group, onSaved }: { group: GroupRow; onSaved: () => void }) {
         </button>
       </div>
       {invalid && <p className="mt-1 text-xs text-red-600">Enter a 10-digit mobile number or include the country code.</p>}
+
+      <div className="mt-5 border-t border-saffron-200 pt-4">
+        <div className="text-sm font-semibold text-stone-700">{t("fields.groupTitle")}</div>
+        <p className="mb-1 mt-1 text-xs text-stone-400">{t("fields.groupDesc")}</p>
+        <FieldSettings
+          inherited={DEFAULT_FIELDS}
+          value={group.record_fields ?? NO_OVERRIDES}
+          onSave={saveFields}
+        />
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Check, ChevronLeft, ChevronRight, Copy, GraduationCap, HandHeart, Headphones, MessageCircle, Minus, Moon, Plus, Sunrise, Trash2 } from "lucide-react";
+import { AlarmClockCheck, BookOpen, Check, ChevronLeft, ChevronRight, Copy, GraduationCap, HandHeart, Headphones, MessageCircle, Minus, Moon, Plus, Sunrise, Trash2 } from "lucide-react";
 import { addDays, dayLabel, localDateKey } from "../lib/date";
 import {
   type DayDraft,
@@ -10,6 +10,7 @@ import {
   readingMinutes,
   saveDay,
 } from "../lib/records";
+import { visibleForDay, type FieldVisibility } from "../lib/recordFields";
 import { buildSadhanaMessage, whatsappUrl } from "../lib/share";
 import { useLang } from "../hooks/useLang";
 
@@ -17,10 +18,12 @@ export default function RecordSadhana({
   userId,
   name,
   reportTo,
+  fields,
 }: {
   userId: string;
   name: string;
   reportTo: string | null;
+  fields: FieldVisibility;
 }) {
   const [date, setDate] = useState(localDateKey());
   const [draft, setDraft] = useState<DayDraft>(emptyDraft());
@@ -67,7 +70,9 @@ export default function RecordSadhana({
 
   // Share only what's actually saved, so the WhatsApp report matches the app.
   const canShare = savedSnapshot !== null && savedSnapshot === JSON.stringify(draft);
-  const message = buildSadhanaMessage(name, date, draft);
+  // Based on what's saved, not the live draft, so clearing a field doesn't make it vanish.
+  const show = visibleForDay(fields, savedSnapshot ? (JSON.parse(savedSnapshot) as DayDraft) : null);
+  const message = buildSadhanaMessage(name, date, draft, show);
 
   async function copyMessage() {
     try {
@@ -114,13 +119,15 @@ export default function RecordSadhana({
       ) : (
         <div className="space-y-4">
           {/* Wake up time */}
-          <TimeField
-            icon={<Sunrise size={18} className="text-saffron-600" />}
-            label={t("record.wakeTime")}
-            value={draft.wakeTime}
-            presets={["04:30", "05:00", "05:30", "06:00"]}
-            onChange={(v) => setDraft((d) => ({ ...d, wakeTime: v }))}
-          />
+          {show.wake && (
+            <TimeField
+              icon={<Sunrise size={18} className="text-saffron-600" />}
+              label={t("record.wakeTime")}
+              value={draft.wakeTime}
+              presets={["04:30", "05:00", "05:30", "06:00"]}
+              onChange={(v) => setDraft((d) => ({ ...d, wakeTime: v }))}
+            />
+          )}
 
           {/* Japa */}
           <div className="card">
@@ -145,83 +152,106 @@ export default function RecordSadhana({
             </div>
           </div>
 
+          {/* When the 16 rounds were finished */}
+          {show.japaFinish && (
+            <TimeField
+              icon={<AlarmClockCheck size={18} className="text-saffron-600" />}
+              label={t("record.japaFinish")}
+              value={draft.japaFinishTime}
+              presets={["06:00", "07:00", "08:00", "09:00"]}
+              onChange={(v) => setDraft((d) => ({ ...d, japaFinishTime: v }))}
+            />
+          )}
+
           {/* Reading */}
-          <SessionList
-            icon={<BookOpen size={18} className="text-saffron-600" />}
-            title={t("record.reading")}
-            addLabel={t("record.addReading")}
-            totalLabel={t("record.minUnit", { n: readingMinutes(draft) })}
-            rows={draft.reading.map((r) => ({ name: r.book_title, minutes: r.minutes }))}
-            placeholder={t("record.bookTitle")}
-            onChange={(rows) =>
-              setDraft((d) => ({
-                ...d,
-                reading: rows.map((x) => ({ book_title: x.name, minutes: x.minutes })),
-              }))
-            }
-          />
+          {show.reading && (
+            <SessionList
+              icon={<BookOpen size={18} className="text-saffron-600" />}
+              title={t("record.reading")}
+              addLabel={t("record.addReading")}
+              totalLabel={t("record.minUnit", { n: readingMinutes(draft) })}
+              rows={draft.reading.map((r) => ({ name: r.book_title, minutes: r.minutes }))}
+              placeholder={t("record.bookTitle")}
+              onChange={(rows) =>
+                setDraft((d) => ({
+                  ...d,
+                  reading: rows.map((x) => ({ book_title: x.name, minutes: x.minutes })),
+                }))
+              }
+            />
+          )}
 
           {/* Hearing */}
-          <SessionList
-            icon={<Headphones size={18} className="text-saffron-600" />}
-            title={t("record.hearing")}
-            addLabel={t("record.addHearing")}
-            totalLabel={t("record.minUnit", { n: hearingMinutes(draft) })}
-            rows={draft.hearing.map((h) => ({ name: h.lecture_title, minutes: h.minutes }))}
-            placeholder={t("record.lectureTitle")}
-            onChange={(rows) =>
-              setDraft((d) => ({
-                ...d,
-                hearing: rows.map((x) => ({ lecture_title: x.name, minutes: x.minutes })),
-              }))
-            }
-          />
+          {show.hearing && (
+            <SessionList
+              icon={<Headphones size={18} className="text-saffron-600" />}
+              title={t("record.hearing")}
+              addLabel={t("record.addHearing")}
+              totalLabel={t("record.minUnit", { n: hearingMinutes(draft) })}
+              rows={draft.hearing.map((h) => ({ name: h.lecture_title, minutes: h.minutes }))}
+              placeholder={t("record.lectureTitle")}
+              onChange={(rows) =>
+                setDraft((d) => ({
+                  ...d,
+                  hearing: rows.map((x) => ({ lecture_title: x.name, minutes: x.minutes })),
+                }))
+              }
+            />
+          )}
 
           {/* Services done */}
-          <div className="card">
-            <label className="label flex items-center gap-2">
-              <HandHeart size={18} className="text-saffron-600" /> {t("record.services")}
-            </label>
-            <textarea
-              className="field min-h-[56px] resize-y"
-              placeholder={t("record.servicesPlaceholder")}
-              value={draft.services}
-              onChange={(e) => setDraft((d) => ({ ...d, services: e.target.value }))}
-            />
-          </div>
+          {show.services && (
+            <div className="card">
+              <label className="label flex items-center gap-2">
+                <HandHeart size={18} className="text-saffron-600" /> {t("record.services")}
+              </label>
+              <textarea
+                className="field min-h-[56px] resize-y"
+                placeholder={t("record.servicesPlaceholder")}
+                value={draft.services}
+                onChange={(e) => setDraft((d) => ({ ...d, services: e.target.value }))}
+              />
+            </div>
+          )}
 
           {/* School / college studies */}
-          <div className="card">
-            <label className="label flex items-center gap-2">
-              <GraduationCap size={18} className="text-saffron-600" /> {t("record.studies")}
-            </label>
-            <textarea
-              className="field min-h-[56px] resize-y"
-              placeholder={t("record.studiesPlaceholder")}
-              value={draft.studies}
-              onChange={(e) => setDraft((d) => ({ ...d, studies: e.target.value }))}
-            />
-          </div>
+          {show.studies && (
+            <div className="card">
+              <label className="label flex items-center gap-2">
+                <GraduationCap size={18} className="text-saffron-600" /> {t("record.studies")}
+              </label>
+              <textarea
+                className="field min-h-[56px] resize-y"
+                placeholder={t("record.studiesPlaceholder")}
+                value={draft.studies}
+                onChange={(e) => setDraft((d) => ({ ...d, studies: e.target.value }))}
+              />
+            </div>
+          )}
 
           {/* Sleep time */}
-          <TimeField
-            icon={<Moon size={18} className="text-saffron-600" />}
-            label={t("record.sleepTime")}
-            value={draft.sleepTime}
-            presets={["21:00", "21:30", "22:00", "22:30"]}
-            onChange={(v) => setDraft((d) => ({ ...d, sleepTime: v }))}
-          />
+          {show.sleep && (
+            <TimeField
+              icon={<Moon size={18} className="text-saffron-600" />}
+              label={t("record.sleepTime")}
+              value={draft.sleepTime}
+              presets={["21:00", "21:30", "22:00", "22:30"]}
+              onChange={(v) => setDraft((d) => ({ ...d, sleepTime: v }))}
+            />
+          )}
 
           {/* Reflection */}
-          <div className="card">
-            <label className="label">{t("record.reflection")}</label>
-            <textarea
-              className="field min-h-[72px] resize-y"
-              placeholder={t("record.reflectionPlaceholder")}
-              value={draft.reflection}
-              onChange={(e) => setDraft((d) => ({ ...d, reflection: e.target.value }))}
-            />
-          </div>
+          {show.reflection && (
+            <div className="card">
+              <label className="label">{t("record.reflection")}</label>
+              <textarea
+                className="field min-h-[72px] resize-y"
+                placeholder={t("record.reflectionPlaceholder")}
+                value={draft.reflection}
+                onChange={(e) => setDraft((d) => ({ ...d, reflection: e.target.value }))}
+              />
+            </div>
+          )}
         </div>
       )}
 
